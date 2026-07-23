@@ -1,0 +1,12 @@
+# WorkBuddy internal memory / personal data — never commit
+.workbuddy/
+
+# Dev artifacts (screenshots, headless test scripts)
+shots/
+test_play.sh
+debug_victory.sh
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

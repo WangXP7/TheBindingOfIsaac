@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>以撒的回响 · Isaac's Echo</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #0b0910; overflow: hidden;
+    font-family: "Trebuchet MS", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #e7dcef; user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  #game { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  canvas { image-rendering: auto; }
+  #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; letter-spacing: 2px; color: #b9a7cf; background: #0b0910; z-index: 10;
+  }
+</style>
+</head>
+<body>
+  <div id="loading">正在生成地牢…</div>
+  <div id="game"></div>
+  <script src="lib/phaser.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
