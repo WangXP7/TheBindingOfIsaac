@@ -3,6 +3,7 @@ import { Icon, Corners, Primary, Rule } from "./Icons";
 import { asset, ITEMS, formatTime } from "./content";
 import { epilogue } from "./art/epilogue";
 import { dataImage } from "./art/vector";
+import { objectives, rules, type Station } from "./campaign";
 import { Attributes, IconButton, MapView, relics } from "./Hud";
 import type { Preferences } from "./sound";
 import type { GameSnapshot } from "./types";
@@ -156,12 +157,20 @@ export function Guide({ close }: {close: () => void}) {
   </Dialog>;
 }
 
+export function Briefing({station:s}:{station:Station}) {
+  const laws=s.secondary?[s.hazard,s.secondary]:[s.hazard];
+  return <div className="briefing">
+    <p><b>{objectives[s.goal][0]}</b>{objectives[s.goal][1]}</p>
+    {laws.map(k=><p key={k}><b>{rules[k][0]}</b>{rules[k][1]}</p>)}
+  </div>;
+}
+
 export function Pause({ snapshot, resume, open }: {
   snapshot: GameSnapshot; resume: () => void; open: (panel: Panel) => void;
 }) {
   return <Dialog name="旅途暂停" close={resume} testId="pause-overlay">
     <div className="pause-status">
-      <MapView rooms={snapshot.dungeon.rooms} />
+      {snapshot.station?<Briefing station={snapshot.station}/>:<MapView rooms={snapshot.dungeon.rooms} />}
       <Attributes snapshot={snapshot} />
     </div>
     <Primary onClick={resume}>继续下潜</Primary>
@@ -179,14 +188,15 @@ export function Result({ snapshot: s, restart, home, best }: {
   snapshot: GameSnapshot; restart: (seed?: string) => void; home: () => void; best: number;
 }) {
   const won = s.phase === "won";
-  return <Dialog name={won ? "长夜破晓" : "提灯熄灭"} testId={won ? "win-overlay" : "death-overlay"} crest={won ? dawn : dusk}>
+  const label = s.mission?.outcome==="lost" ? s.mission.detail : won && s.mission ? "委托达成" : won ? "长夜破晓" : "提灯熄灭";
+  return <Dialog name={label} testId={won ? "win-overlay" : "death-overlay"} crest={won ? dawn : dusk}>
     <div data-testid="run-stats" className={won ? "result win" : "result"}>
-      <p>{won ? "三层守卫尽数倒下，沉城重见月光。" : `第 ${s.floor} 层　·　${s.floorName}`}</p>
+      <p>{s.station?s.station.title:won ? "三层守卫尽数倒下，沉城重见月光。" : `第 ${s.floor} 层　·　${s.floorName}`}</p>
       <dl>{[
         ["历时", formatTime(s.run.elapsedMs)], ["清房", s.run.roomsCleared], ["击败", s.run.kills],
         ["守卫", s.run.bossesDefeated], ["遗物", s.run.itemsCollected], ["受伤", s.run.damageTaken],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-      {best > 0 && <p className="record">最快通关　{formatTime(best)}</p>}
+      {!s.station && best > 0 && <p className="record">最快通关　{formatTime(best)}</p>}
       <p className="seed">{s.seed}</p>
     </div>
     <Primary testId="restart-button" onClick={() => restart()}>新的旅程</Primary>

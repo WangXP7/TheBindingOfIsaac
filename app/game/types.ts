@@ -60,6 +60,8 @@ export interface DoorSnapshot {
 }
 
 export interface EnemySnapshot {
+  role?: import("./encounter").Role;
+  armor?: number;
   id: string;
   x: number;
   y: number;
@@ -79,6 +81,8 @@ export interface EnemySnapshot {
 export interface GameSnapshot {
   ready: boolean;
   config: Expedition;
+  station?: import("./campaign").Station;
+  mission?: import("./encounter").EncounterSnapshot;
   magic: { cooldowns:number[]; maximum:number[]; ranks:number[]; casts:number; shield:boolean };
   phase: GamePhase;
   seed: string;

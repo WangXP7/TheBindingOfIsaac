@@ -528,3 +528,21 @@ svg { display: block; overflow: visible; }
 @media (orientation:landscape) and (max-height:460px){
   .title .top-actions {top:auto;bottom:calc(var(--bottom) + 40px);}
 }
+.contract { text-align:center; width:90%; display:grid; justify-items:center; gap:.68em; line-height:1.1; }
+.contract strong { font:700 1.68em Georgia,var(--ui); color:#fff2cd; font-variant-numeric:tabular-nums; }
+.contract .progress { width:82%; height:6px; background:#050c1a; border:1px solid #6587a670; }
+.contract .progress i { height:100%; display:block; background:linear-gradient(to right, #4fe2de,#ffeab0); box-shadow:0 0 7px #80ffe580; transition:width .18s linear; }
+.contract span { color:#edce8b; font-size:.92em; }
+@media(max-aspect-ratio:4/3),(max-height:520px),(pointer:coarse) {
+ .contract {gap:.36em;}
+ .contract strong {font-size:1.35em;}
+ .contract span {font-size:clamp(10px,.9em,15px);}
+}
+@media(max-width:760px) {
+ .notice .objective-tip{font-size:min(3.3vw,1em); text-align:center;}
+ .notice .objective-tip::before,.notice .objective-tip::after{margin:0 .5em}
+}
+.briefing { max-width:55%; text-align:left; font-size:.93em; color:#d5e7ec; line-height:1.6; }
+.briefing b { color:var(--gold); margin-right:.6em; }
+.briefing p+p { margin-top:.7em; }
+@media(max-width:420px) { .pause-status:has(.briefing){flex-direction:column;} .pause-status .briefing{max-width:100%;} }

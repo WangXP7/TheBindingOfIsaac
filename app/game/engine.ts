@@ -2,7 +2,10 @@ import * as Phaser from "phaser";
 
 import { Casting, type CastContext } from "./casting";
 import { FoeDirector, type FoeContext } from "./foes";
-import { standard, spells, type Expedition } from "./campaign";
+import { Weather } from "./weather";
+import { Encounter, rocksFor, type Role, type EncounterSnapshot } from "./encounter";
+import { ObjectiveVfx } from "./ObjectiveVfx";
+import { standard, spells, stationAt, TOTAL, regions, type Station, type Rule, type Expedition } from "./campaign";
 import type { SpellId } from "./art/spells";
 import { BASE_STATS, bonuses, battleStats } from "./profile";
 import { FLOORS, ITEMS, type Item } from "./content";
@@ -97,6 +100,8 @@ interface Floor {
 type EnemyState = "idle" | "windup" | "charge" | "cooldown";
 
 interface Enemy {
+  role?: Role;
+  armor?: number;
   id: string;
   kind: EnemyKind;
   hp: number;
@@ -208,6 +213,13 @@ function directionBetween(from: Room, to: Room): Direction {
 }
 
 class DungeonScene extends Phaser.Scene {
+  private station?: Station;
+  private encounter?: Encounter;
+  private mission?: EncounterSnapshot;
+  private objectives!: ObjectiveVfx;
+  private weather!: Weather;
+  private echoes:Array<{at:number;slot:number}>=[];
+  private wardMarks?: Phaser.GameObjects.Graphics;
   private config: Expedition = standard;
   private perks=bonuses();
   private casting!:Casting;
@@ -299,6 +311,8 @@ class DungeonScene extends Phaser.Scene {
   create(): void {
     for (const [key, canvas] of this.atlas) this.textures.addCanvas(key, canvas);
     this.atlas.clear();
+    this.weather = new Weather(this,()=>this.bridge.reducedMotion);
+    this.objectives = new ObjectiveVfx(this,()=>this.bridge.reducedMotion);
     this.casting = new Casting(this,()=>this.bridge.reducedMotion);
     this.director = new FoeDirector(this,()=>this.bridge.reducedMotion);
     for (const key of this.backdrops) {
@@ -332,7 +346,14 @@ class DungeonScene extends Phaser.Scene {
     this.physics.add.collider(
       this.tears,
       this.solids,
-      (tear) => this.impact(tear as Actor),
+      (target) => {
+        const tear=target as Actor;
+        if (!tear.active) return;
+        if (tear.getData("mirror")) {
+          tear.setData("mirror",false).setTint(0xa1fff4);
+          this.burst(tear.x,tear.y,0xadffea,6);
+        } else this.impact(tear);
+      },
     );
     this.physics.add.collider(
       this.enemyBullets,
@@ -393,13 +414,18 @@ class DungeonScene extends Phaser.Scene {
     const time = this.clock;
     this.frame = Math.floor(time / 112) % 4;
     this.inputState = this.readInput();
-    this.cooldowns=this.cooldowns.map(ms=>Math.max(0,ms - Math.min(delta,80)));
+    this.cooldowns=this.cooldowns.map(ms=>Math.max(0,ms - Math.min(delta,80)*this.weather.recharge));
     this.updatePlayer(time);
     this.updateEnemies(time);
     if (this.phase !== "playing") return;
     this.director.field(this.foeContext());
     if (this.phase!=="playing")return;
+    while (this.echoes.length && this.echoes[0].at<=time) {
+      const { slot }=this.echoes.shift()!;
+      this.casting.cast(this.config.deck[slot],this.ranks[slot],this.castContext());
+    }
     this.casting.update(this.castContext());
+    if (this.phase==="playing" && this.encounter) this.updateEncounter(Math.min(delta,80));
     if (this.phase!=="playing")return;
     this.updateProjectiles();
     this.updatePickup(time);
@@ -438,6 +464,7 @@ class DungeonScene extends Phaser.Scene {
     if(this.phase!=="playing" || ![0,1,2].includes(slot) || this.cooldowns[slot]>0) return;
     const id=this.config.deck[slot];
     this.castCount++;
+    if(this.rule("echo") && this.castCount%3===0)this.echoes.push({at:this.clock+510,slot});
     this.cooldowns[slot]=this.cooldown(id);
     this.casting.cast(id,this.ranks[slot],this.castContext());
     this.publish(true);
@@ -448,7 +475,7 @@ class DungeonScene extends Phaser.Scene {
   }
 
   private foeContext():FoeContext {
-    return {player:this.player,time:this.clock,level:this.floorNumber,boss:0,
+    return {player:this.player,time:this.clock,level:this.station ? 1+this.station.tier : this.floorNumber,boss:this.station?.boss??0,
       fire:(x,y,dx,dy,speed,n)=>this.fireEnemyBullet(x,y,dx,dy,speed,n),
       hurt:n=>this.damagePlayer(n),
       summon:(x,y)=>{ if(this.hostiles.size<12 && this.phase==="playing")this.spawnEnemy("summon",x,y); },
@@ -549,7 +576,98 @@ class DungeonScene extends Phaser.Scene {
     this.refreshAppearance();
     this.phase = "transitioning";
     this.emit("run-started");
-    this.beginFloor(1);
+    if(config.kind==="classic") this.beginFloor(1);
+    else this.beginEncounter(config);
+  }
+
+
+  private beginEncounter(config: Expedition) {
+    const station = stationAt(config.stage%TOTAL, config.kind==="trial" ? config.trial : undefined);
+    if(config.kind==="endless") station.tier=Math.min(7,station.tier+Math.floor(config.stage/12));
+    this.station=station;
+    this.encounter=new Encounter(station);
+    this.mission=this.encounter.snapshot();
+    this.floorNumber=1+station.region%3;
+    const id=config.kind+"-"+config.stage+"-"+station.goal;
+    const room:Room = {
+      id, x:0,y:0, kind:station.goal==="duel"?"boss":"normal",title:this.mission.title,
+      visited:false,cleared:false,spawned:true,neighbors:new Set(),itemId:null,itemCollected:false,enemySequence:0,
+    };
+    this.floor={rooms:new Map([[id,room]]),startRoomId:id,bossRoomId:room.kind==="boss"?id:""};
+    this.emit("floor-started",{roomId:id});
+    this.enterRoom(id,undefined,true);
+    this.weather.enter(station.secondary?[station.hazard,station.secondary]:[station.hazard],station.stage);
+    this.wardMarks=this.add.graphics().setDepth(27);
+    if (!this.bridge.reducedMotion) this.cameras.main.fadeIn(320,4,9,21);
+  }
+
+  private rule(id:Rule) {
+    return this.station?.hazard===id||this.station?.secondary===id;
+  }
+
+  private encounterEnemy(e:Enemy) {
+    return {id:e.id,role:e.role,x:e.sprite.x,y:e.sprite.y,alive:e.alive};
+  }
+
+  private updateEncounter(dt:number) {
+    if(!this.encounter||!this.room||!this.station) return;
+    const living=[...this.hostiles.values()];
+    this.weather.update({
+      player:this.player,time:this.clock,obstacles:this.obstacles,
+      enemies:living.filter(e=>e.role!=="pylon").map(e=>e.sprite),
+      bullets:[...this.enemyBullets.getChildren(),...this.tears.getChildren()] as Actor[],
+      hurt:n=>this.damagePlayer(n),heal:n=>{this.health=Math.min(this.stats.maxHealth,this.health+n);},
+      cue:()=>this.bridge.effect("relic"),
+    });
+    if(this.phase!=="playing") return;
+    this.encounter.update({
+      player:this.player,enemies:living.map(e=>this.encounterEnemy(e)),
+      spawn:(kind,x,y,role)=>this.spawnEnemy(kind,x,y,role).id,
+      hurt:n=>this.damagePlayer(n),
+      fire:(x,y,dx,dy,speed)=>this.fireEnemyBullet(x,y,dx,dy,speed,1),
+      pulse:(x,y,color)=>this.burst(x,y,color,9),
+      remove:id=>{
+        const e=this.hostiles.get(id);
+        if(!e)return;
+        this.hostiles.delete(id);
+        e.alive=false;e.hp=0;
+        e.sprite.disableBody(true,true);
+        e.shadow.destroy();
+        e.warning?.destroy();
+        if(!this.testing)e.sprite.destroy();
+      },
+    },dt);
+    this.mission=this.encounter.snapshot();
+    if(this.phase!=="playing")return;
+    this.objectives.update(this.mission.markers,this.clock);
+    this.drawHostileVitals();
+    if(this.mission.outcome==="lost")this.lose();
+    else if(this.mission.outcome==="won"){
+      this.room.cleared=true;
+      this.run.roomsCleared++;
+      this.emit("room-cleared",{roomId:this.room.id});
+      this.enemyBullets.clear(true,true);
+      this.win();
+    }
+  }
+
+  private drawHostileVitals() {
+    const ink=this.wardMarks;
+    if(!ink)return;
+    ink.clear();
+    for (const e of this.hostiles.values()) {
+      const {x,y}=e.sprite;
+      if(e.armor) {
+        const r=e.radius+9;
+        ink.lineStyle(2,0x93fcff,.8).strokeCircle(x,y,r);
+        ink.fillStyle(0x8be6ff,.11).fillCircle(x,y,r);
+      }
+      if(e.isBoss||e.hp>=e.maxHp&&e.role!=="mark"&&e.role!=="pylon")continue;
+      const w=e.role==="mark"||e.role==="pylon"?48:30;
+      const top=y+e.radius+12;
+      ink.fillStyle(0x060b1a,.95).fillRoundedRect(x-w/2-2,top-2,w+4,8,3);
+      ink.fillStyle(e.role==="mark"||e.role==="pylon"?0xffd35f:0xfc7564,.96).fillRect(x-w/2,top,w*e.hp/e.maxHp,4);
+    }
   }
 
   private beginFloor(number: number): void {
@@ -780,7 +898,7 @@ class DungeonScene extends Phaser.Scene {
     }
   }
 
-  private spawnEnemy(kind: EnemyKind, x: number, y: number): Enemy {
+  private spawnEnemy(kind: EnemyKind, x: number, y: number, role?:Role): Enemy {
     if (!this.room) throw new Error("No active room for enemy spawn.");
     const id = `${this.room.id}-E${++this.room.enemySequence}`;
     const hpTable: Record<EnemyKind, number> = {
@@ -794,8 +912,13 @@ class DungeonScene extends Phaser.Scene {
       boss: [115, 245, 435][this.floorNumber - 1]!,
       summon: 3.5 + this.floorNumber,
     };
-    const texture = kind === "boss" ? "boss-" + this.floorNumber : kind;
-    const hp = hpTable[kind] * (this.config.level==="relaxed"?.74:this.config.level==="heroic"?1.33:1);
+    const bossKey=this.station?"titan-"+this.station.boss:"boss-"+this.floorNumber;
+    const texture = kind === "boss" ? bossKey : kind;
+    const tier=this.station?.tier??0;
+    const base=!this.station?hpTable[kind]:
+      role==="runner"?6:role==="mark"?48+tier*5:role==="pylon"?58+tier*6:
+      kind==="boss"?410+tier*58:hpTable[kind]*(1+.09*tier);
+    const hp = base * (this.config.level==="relaxed"?.74:this.config.level==="heroic"?1.33:1);
     const sprite = this.enemies
       .create(x, y, texture + "-0")
       .setDepth(kind === "boss" ? 22 : 20)
@@ -805,8 +928,9 @@ class DungeonScene extends Phaser.Scene {
     const radius =
       kind === "boss" ? 39 : (kind === "charger" || kind==="warden") ? 22 : kind === "shooter" ? 19 : kind==="spider"?17: kind==="drake"||kind==="witch"?18:15;
     this.sizeBody(sprite, radius);
+    if(role==="pylon")sprite.setVisible(false).setImmovable(true).setPushable(false);
     const enemy: Enemy = {
-      id,
+      id,role, armor:this.station?.route===3 && (role==="mark" || role==="boss" || role==="pylon" || this.room.enemySequence%4===1) ? 9+tier : 0,
       kind,
       hp,
       maxHp: hp,
@@ -832,7 +956,13 @@ class DungeonScene extends Phaser.Scene {
     if (this.phase !== "playing") return;
     const enemy = this.hostiles.get(id);
     if (!enemy || !enemy.alive || amount <= 0) return;
-    const damage = Number.isFinite(amount) ? amount : enemy.hp;
+    let damage = Number.isFinite(amount) ? amount : enemy.hp+(enemy.armor??0);
+    if(enemy.armor){
+      const blocked=Math.min(damage,enemy.armor);
+      enemy.armor-=blocked;
+      damage-=blocked;
+      this.burst(enemy.sprite.x,enemy.sprite.y,0x8affff,enemy.armor?3:12);
+    }
     enemy.hp = Math.max(0, enemy.hp - damage);
     this.bridge.effect("hit");
     enemy.sprite.setTintFill(0xffe7b8);
@@ -877,6 +1007,18 @@ class DungeonScene extends Phaser.Scene {
     this.bridge.effect("break");
     this.deathEffect(x, y, enemy.isBoss);
 
+    if(this.encounter){
+      this.encounter.fall(this.encounterEnemy(enemy));
+      this.weather.fall(x,y,this.clock);
+      if(this.rule("blight") && enemy.kind!=="summon" && !enemy.isBoss && this.run.kills%3===0 && this.hostiles.size<12){
+        // Spawning into the group during overlap iteration can skip a hit.
+        const room=this.room;
+        this.events.once(Phaser.Scenes.Events.POST_UPDATE,()=>{
+          if(this.phase==="playing" && this.room===room)this.spawnEnemy("summon",x,y,"mob");
+        });
+      }
+      return;
+    }
     // Summons use the same authoritative set as their boss. Therefore the
     // room cannot clear when the boss dies while one of its summons remains.
     if (this.hostiles.size === 0) this.clearCurrentRoom();
@@ -925,7 +1067,7 @@ class DungeonScene extends Phaser.Scene {
       if (!enemy.alive || !enemy.sprite.active) continue;
       const sprite = enemy.sprite;
       const frame = (this.frame + Math.floor(enemy.phase)) % 4;
-      const name = enemy.isBoss ? "boss-" + this.floorNumber : enemy.kind;
+      const name = enemy.isBoss ? (this.station?"titan-"+this.station.boss:"boss-"+this.floorNumber) : enemy.kind;
       sprite.setTexture(name + "-" + (this.bridge.reducedMotion ? 0 : frame));
       enemy.shadow.setPosition(sprite.x, sprite.y + enemy.radius * 1.12);
       if (enemy.warning) {
@@ -943,7 +1085,13 @@ class DungeonScene extends Phaser.Scene {
         sprite.setTint(0x88edff).setVelocity(0,0);
         continue;
       } else if(enemy.frozenUntil){sprite.clearTint();enemy.frozenUntil=undefined;}
-      if(["warden","witch","drake","spider"].includes(enemy.kind)) {
+      if(enemy.role==="runner") {
+        const heading=normalized(CX-sprite.x,CY-sprite.y);
+        const speed=42+(this.station?.tier??0)*2;
+        sprite.setVelocity(heading.x*speed,heading.y*speed);
+      } else if(enemy.role==="pylon"){
+        sprite.setVelocity(0,0);
+      } else if((enemy.isBoss&&this.station)||["warden","witch","drake","spider"].includes(enemy.kind)) {
         this.director.tick(enemy,this.foeContext());
       } else if (enemy.kind === "fly" || enemy.kind === "summon") {
         const speed = enemy.kind === "summon" ? 128 : 82 + this.floorNumber * 8;
@@ -1317,8 +1465,8 @@ class DungeonScene extends Phaser.Scene {
   private updatePlayer(time: number): void {
     const input = this.inputState;
     this.player.setVelocity(
-      input.moveX * this.stats.moveSpeed,
-      input.moveY * this.stats.moveSpeed,
+      input.moveX * this.stats.moveSpeed * this.weather.speed,
+      input.moveY * this.stats.moveSpeed * this.weather.speed,
     );
     const walking = Math.hypot(input.moveX, input.moveY) > .05;
     const look = input.shootX || input.moveX;
@@ -1366,6 +1514,8 @@ class DungeonScene extends Phaser.Scene {
         .setData("pierce",this.combatRandom.next()<this.perks.pierce)
         .setData("flare",this.volley%4===0)
         .setData("damage", this.stats.damage*(this.combatRandom.next()<this.perks.crit?2:1)) as Phaser.Physics.Arcade.Sprite;
+      if(this.rule("mirror"))tear.setBounce(1).setData("mirror",true);
+      tear.setData("born",this.clock);
       if(this.config.hero==="ember" && this.volley%4===0)tear.setTint(0xffad47);
       else if(this.config.hero==="bloom")tear.setTint(0x81ff91);
       else if(this.config.hero==="storm")tear.setTint(0xef90ff);
@@ -1388,7 +1538,8 @@ class DungeonScene extends Phaser.Scene {
       if (trail) this.wake(tear, this.appearance.includes("cracked-ampoule") ? 0xffc765 : 0x80fdff);
       const x = (tear.getData("startX") as number | undefined) ?? tear.x;
       const y = (tear.getData("startY") as number | undefined) ?? tear.y;
-      if (Phaser.Math.Distance.Between(x, y, tear.x, tear.y) >= this.stats.range) {
+      if (this.clock - tear.getData("born") > Math.max(1600, this.stats.range/this.stats.shotSpeed*1800) ||
+          Phaser.Math.Distance.Between(x, y, tear.x, tear.y) >= this.stats.range) {
         this.impact(tear);
       }
     }
@@ -1464,14 +1615,22 @@ class DungeonScene extends Phaser.Scene {
     const r = radius * DENSITY;
     body.setCircle(r, sprite.width / 2 - r, sprite.height / 2 - r);
     body.updateFromGameObject();
+    // Arcade postUpdate also runs for bodies added after the physics step.
+    // The scale and circle offset must not become the sprite's first movement.
+    body.prev.copy(body.position);
+    body.prevFrame.copy(body.position);
   }
 
   private drawRoom(room: Room): void {
     const random = new Random(`${this.seed}:${room.id}:decor`);
-    const key = this.backdrops[this.floorNumber-1];
+    const key = this.station?regions[this.station.region][3]:this.backdrops[this.floorNumber-1];
     const bg = this.textures.exists("plate-"+key) ? "plate-"+key : "room-"+this.floorNumber;
     this.plate = this.image(CX,CY,bg,0).setDisplaySize(WIDTH,HEIGHT).setData("backdrop",key);
     this.roomObjects.push(this.plate);
+    if(this.station){
+      const terrain=this.image(CX,CY,"terrain-"+regions[this.station.region][4],1);
+      this.roomObjects.push(terrain.setDisplaySize(WIDTH,HEIGHT).setAlpha(.61));
+    }
     this.braziers = sconces.map(([x, y]) => this.image(x, y - 14, "fire-" + this.floorNumber, 7));
     this.roomObjects.push(...this.braziers);
     if (room.kind !== "normal") {
@@ -1546,7 +1705,13 @@ class DungeonScene extends Phaser.Scene {
       if (step.direction === "west") this.addSolid(27, CY, 54, gap);
       if (step.direction === "east") this.addSolid(WIDTH - 27, CY, 54, gap);
     }
-    if (room.kind === "normal") {
+    if(this.station){
+      for(const p of rocksFor(this.station)){
+        this.obstacles.push(p);
+        this.addSolid(p.x,p.y,62,52);
+        this.roomObjects.push(this.image(p.x,p.y,"rock-"+this.floorNumber,8));
+      }
+    } else if (room.kind === "normal") {
       const positions = random.shuffle([
         { x: 310, y: 225 },
         { x: 650, y: 225 },
@@ -1756,6 +1921,11 @@ class DungeonScene extends Phaser.Scene {
   }
 
   private clearRoom(): void {
+    this.weather.clear();
+    this.objectives.clear();
+    this.wardMarks?.destroy();
+    this.wardMarks=undefined;
+    this.echoes=[];
     this.casting.clear();
     this.director.clear();
     for (const fx of this.transient) {
@@ -1788,6 +1958,9 @@ class DungeonScene extends Phaser.Scene {
 
   private clearRuntime(): void {
     if (this.enemies) this.clearRoom();
+    this.station=undefined;
+    this.encounter=undefined;
+    this.mission=undefined;
     this.room = null;
     this.floor = null;
     this.ornaments.forEach(part => part.destroy());
@@ -1904,7 +2077,7 @@ class DungeonScene extends Phaser.Scene {
           doors: [],
         };
     if (
-      this.room?.kind === "boss" &&
+      !this.station && this.room?.kind === "boss" &&
       this.room.cleared &&
       this.floorNumber < LAST_FLOOR
     ) {
@@ -1914,14 +2087,14 @@ class DungeonScene extends Phaser.Scene {
       };
     }
     return {
-      config:this.config,
+      config:this.config,station:this.station,mission:this.mission,
       magic:{cooldowns:[...this.cooldowns],maximum:this.config.deck.map(id=>this.cooldown(id)),
         ranks:[...this.ranks],casts:this.castCount,shield:this.clock<this.casting.shieldUntil},
       ready: this.phase !== "loading",
       phase: this.phase,
       seed: this.seed,
       floor: this.floorNumber,
-      floorName: FLOOR_NAMES[this.floorNumber - 1] ?? FLOOR_NAMES[0]!,
+      floorName: this.station ? regions[this.station.region][0] : FLOOR_NAMES[this.floorNumber - 1] ?? FLOOR_NAMES[0]!,
       health: this.health,
       stats: { ...this.stats },
       run,
@@ -1957,7 +2130,7 @@ class DungeonScene extends Phaser.Scene {
         ...snapshot.room,
         enemies: [...this.enemyArchive.values()].map((enemy) => ({
           id: enemy.id,
-          kind: enemy.kind,
+          kind: enemy.kind,role:enemy.role,armor:enemy.armor,
           x: enemy.sprite.x,
           y: enemy.sprite.y,
           state: enemy.state,

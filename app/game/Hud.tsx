@@ -5,7 +5,7 @@ import { relic } from "./art/relics";
 import { asset } from "./content";
 import { heroPortrait } from "./art/heroes";
 import { spellIcon, spellColors } from "./art/spells";
-import { heroIds, heroes, spellIds, spells } from "./campaign";
+import { heroIds, heroes, spellIds, spells, rules, stageName, titanNames } from "./campaign";
 const icons=Object.fromEntries(spellIds.map(id=>[id,dataImage(spellIcon(id))]));
 const heads=Object.fromEntries(heroIds.map(id=>[id,dataImage(heroPortrait(id))]));
 import { Heart, Icon, Rule, type Glyph } from "./Icons";
@@ -59,15 +59,18 @@ export function IconButton({ title, name, onClick }: { title: string; name: Glyp
 export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
   snapshot: GameSnapshot; onPause: () => void; onBook: () => void; onMute: () => void; muted: boolean; cast:(slot:number)=>void;
 }) {
-  const {hero,deck}=s.config;
+  const {hero,deck,kind,stage}=s.config;
+  const {station,mission:m}=s;
+  const mode=kind==="story"?stageName(stage):kind==="trial"?"试炼":kind==="daily"?"星契":kind==="endless"?"深渊 "+(stage+1):"";
+  const status=m && (m.remaining>0?formatTime(Math.ceil(m.remaining/1000)*1000):station?.goal==="escort"?m.progress+"%":m.progress+" / "+m.total);
   const floor = FLOORS[s.floor - 1];
   const boss = s.room.kind === "boss" && s.room.status === "active";
   const gear = Array.from(new Set(s.inventory.map(i => i.id)));
   return <div className="hud">
     <header className="floor" data-testid="hud-floor">
-      <span>第 {floor.numeral} 层</span>
-      <strong>{s.floorName}</strong>
-      <span className="room-name">{s.room.title}</span>
+      <span>{mode||"第 "+floor.numeral+" 层"}</span>
+      <strong>{m?m.title:s.floorName}</strong>
+      <span className="room-name">{m?s.floorName:s.room.title}</span>
     </header>
     <section className="vitals">
       <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}/>
@@ -79,9 +82,14 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
       <Attributes snapshot={s} />
     </section>
     <section className="navigation">
+      {m&&station?<div className="contract" data-testid="objective">
+        <strong>{status}</strong>
+        <div className="progress"><i style={{width:Math.min(100,100*m.progress/m.total)+"%"}}/></div>
+        <span>{rules[station.hazard][0]}{station.secondary && " · "+rules[station.secondary][0]}</span>
+      </div>:<>
       <MapView rooms={s.dungeon.rooms} />
       <Rule />
-      <div className="legend"><span><Icon name="treasure"/>遗物</span><span><Icon name="boss"/>守卫</span></div>
+      <div className="legend"><span><Icon name="treasure"/>遗物</span><span><Icon name="boss"/>守卫</span></div></>}
     </section>
     <div className="counters">
       <span aria-label="击败"><Icon name="mask"/>{s.run.kills}</span>
@@ -114,9 +122,9 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
     </div>
     <div className="notice" aria-live="polite">
       {boss && s.room.bossMaxHealth && s.room.bossHealth !== null ? <div className="boss-hp">
-        <div><Icon name="boss"/>{s.room.bossHealth > 0 ? floor.guardian : "清除残余的召唤物"}</div>
+        <div><Icon name="boss"/>{s.room.bossHealth > 0 ? station?titanNames[station.boss]:floor.guardian : "清除残余的召唤物"}</div>
         {s.room.bossHealth > 0 && <meter aria-label="守卫生命" value={s.room.bossHealth} max={s.room.bossMaxHealth}/>}
-      </div> : s.toast ? <div key={s.toast.id} className="pickup"><b>{s.toast.title}</b> {s.toast.detail}</div> :
+      </div> : m ? <span className="objective-tip">{m.detail}</span> : s.toast ? <div key={s.toast.id} className="pickup"><b>{s.toast.title}</b> {s.toast.detail}</div> :
         s.room.floorExit ? <span>走入中央传送阵，前往下一层</span> :
         s.room.kind === "start" && s.run.roomsCleared === 0 ? <span>沿发光的箭头走入下一间</span> :
         s.room.pickup ? <span>靠近祭台收集遗物</span> :
