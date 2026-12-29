@@ -3,6 +3,11 @@ import { FLOORS, ITEMS, formatTime } from "./content";
 import { dataImage } from "./art/vector";
 import { relic } from "./art/relics";
 import { asset } from "./content";
+import { heroPortrait } from "./art/heroes";
+import { spellIcon, spellColors } from "./art/spells";
+import { heroIds, heroes, spellIds, spells } from "./campaign";
+const icons=Object.fromEntries(spellIds.map(id=>[id,dataImage(spellIcon(id))]));
+const heads=Object.fromEntries(heroIds.map(id=>[id,dataImage(heroPortrait(id))]));
 import { Heart, Icon, Rule, type Glyph } from "./Icons";
 
 export const relics = Object.fromEntries(ITEMS.map(item => [item.id, dataImage(relic(item), 2)]));
@@ -51,9 +56,10 @@ export function IconButton({ title, name, onClick }: { title: string; name: Glyp
   </button>;
 }
 
-export function Hud({ snapshot: s, onPause, onBook, onMute, muted }: {
-  snapshot: GameSnapshot; onPause: () => void; onBook: () => void; onMute: () => void; muted: boolean;
+export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
+  snapshot: GameSnapshot; onPause: () => void; onBook: () => void; onMute: () => void; muted: boolean; cast:(slot:number)=>void;
 }) {
+  const {hero,deck}=s.config;
   const floor = FLOORS[s.floor - 1];
   const boss = s.room.kind === "boss" && s.room.status === "active";
   const gear = Array.from(new Set(s.inventory.map(i => i.id)));
@@ -64,7 +70,7 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted }: {
       <span className="room-name">{s.room.title}</span>
     </header>
     <section className="vitals">
-      <div className="portrait" style={{ backgroundImage: `url("${asset("/scenes/ember.webp")}")` }}/>
+      <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}/>
       <div className="hearts" data-testid="hud-health" aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
         {Array.from({ length: Math.ceil(s.stats.maxHealth / 2) }, (_, i) =>
           <Heart key={i} amount={s.health - i * 2} />)}
@@ -90,6 +96,21 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted }: {
     <div className="hud-buttons">
       <IconButton title={muted ? "开启声音" : "静音"} name={muted ? "muted" : "volume"} onClick={onMute} />
       <IconButton title="暂停游戏" name="pause" onClick={onPause} />
+    </div>
+    <div className="magic-belt" role="group" aria-label="法术栏">
+      {deck.map((id,i)=>{
+        const ms=s.magic.cooldowns[i];
+        const pct=ms/s.magic.maximum[i]*100;
+        const key=["Q","E","空格"][i];
+        return <button data-testid={"cast-"+i} key={id} type="button" tabIndex={-1}
+          aria-label={spells[id][0]} title={key+" · "+spells[id][0]+"　"+spells[id][1]}
+          disabled={s.phase!=="playing"||ms>0} onClick={()=>cast(i)}
+          style={{color:spellColors[id],backgroundImage:`url("${icons[id]}")`}}>
+          {ms>0 && <span style={{background:`conic-gradient(#04081cd9 ${pct}%, #0b102a80 0)`}}>{Math.ceil(ms/1000)}</span>}
+          <b>{key}</b>
+          {s.magic.ranks[i]>1 && <small>{["","I","II","III","IV"][s.magic.ranks[i]]}</small>}
+        </button>;
+      })}
     </div>
     <div className="notice" aria-live="polite">
       {boss && s.room.bossMaxHealth && s.room.bossHealth !== null ? <div className="boss-hp">

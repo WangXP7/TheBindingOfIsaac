@@ -148,6 +148,11 @@ export default function GameClient() {
       if (key === "m" && !form) toggleMute();
       if (key === "f" && !form) toggleFull();
       if (panel) return;
+      if(phase==="playing" && ["q","e"," ","1","2","3"].includes(key)) {
+        e.preventDefault();
+        bridge.command({type:"cast",slot:["q","e"," ","1","2","3"].indexOf(key)%3});
+        return;
+      }
       if (["escape", "p"].includes(key) && (phase === "paused" || phase === "playing")) {
         e.preventDefault();
         pause();
@@ -170,7 +175,7 @@ export default function GameClient() {
     <Panorama calm={prefs.calm || !title} />
     <div className="arena" aria-hidden={title}>
       <div className="game-stage" data-testid="game-canvas" ref={stage} />
-      {!title && <Hud snapshot={snapshot} onPause={pause} onBook={() => open("collection")} onMute={toggleMute} muted={prefs.muted}/>}
+      {!title && <Hud snapshot={snapshot} cast={slot=>bridge.command({type:"cast",slot})} onPause={pause} onBook={() => open("collection")} onMute={toggleMute} muted={prefs.muted}/>}
     </div>
     {phase === "playing" && <TouchControls bridge={bridge} />}
     {title && <Title begin={() => begin()} open={open} ready={snapshot.ready} error={failure}

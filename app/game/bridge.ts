@@ -1,3 +1,4 @@
+import { standard } from "./campaign";
 import type {
   GameCommand,
   GameSnapshot,
@@ -7,6 +8,8 @@ import type { Effect } from "./sound";
 
 export const initialSnapshot: GameSnapshot = {
   ready: false,
+  config: standard,
+  magic:{ cooldowns:[0,0,0], maximum:[9000,13000,4000], ranks:[1,1,1], casts:0, shield:false },
   phase: "loading",
   seed: "",
   floor: 1,

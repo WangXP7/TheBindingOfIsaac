@@ -1,3 +1,4 @@
+import type { Expedition } from "./campaign";
 export type GamePhase =
   | "loading"
   | "title"
@@ -77,6 +78,8 @@ export interface EnemySnapshot {
 
 export interface GameSnapshot {
   ready: boolean;
+  config: Expedition;
+  magic: { cooldowns:number[]; maximum:number[]; ranks:number[]; casts:number; shield:boolean };
   phase: GamePhase;
   seed: string;
   floor: number;
@@ -174,7 +177,8 @@ export interface TouchInputState {
 
 export type GameCommand =
   | { type: "start"; seed?: string }
-  | { type: "restart"; seed?: string }
+  | { type: "restart"; seed?: string; config?: Expedition }
+  | { type: "cast"; slot:number }
   | { type: "toggle-pause" }
   | { type: "return-title" };
 
@@ -183,7 +187,7 @@ export interface IsaacE2E {
   ready: Promise<void>;
   snapshot(): DebugSnapshot;
   events(afterSeq?: number): DebugEvent[];
-  reset(options: { seed: string }): Promise<void>;
+  reset(options: { seed: string; config?: Expedition }): Promise<void>;
   placePlayer(x: number, y: number): Promise<void>;
   damageEntity(id: string, amount: number): Promise<void>;
   damagePlayer(

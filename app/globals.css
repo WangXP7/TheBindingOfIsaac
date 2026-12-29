@@ -465,3 +465,43 @@ svg { display: block; overflow: visible; }
   .home .stage-art { transform:translate(-70%,-1%); }
   .home .panorama::before { background:linear-gradient(0deg,#03060a66,transparent 70%); }
 }
+/* Sigils live outside the arena. Keep movement and casting independently touchable. */
+.magic-belt {
+  --token: min(3.35vw,5.9dvh,76px); width:var(--flank);
+  bottom:calc(var(--gap) + 20dvh); left:0; display:flex; gap:.16em; align-items:center; justify-content:center;
+  z-index:3;
+}
+.magic-belt button {
+  width:var(--token); aspect-ratio:1; position:relative; background:center/110% no-repeat; border-radius:50%;
+  cursor:pointer; touch-action:manipulation; filter:drop-shadow(0 0 10px color-mix(in srgb,currentColor 24%,transparent));
+}
+.magic-belt button:disabled {cursor:default;}
+.magic-belt span {position:absolute; inset:4%; color:white; border-radius:50%; display:grid; place-items:center; text-shadow:0 1px 4px black; font:bold 1.15em Georgia,serif}
+.magic-belt b {position:absolute; bottom:-1.45em; left:50%; transform:translateX(-50%);font:500 .77em/1.45 var(--ui);white-space:nowrap; padding:0 .5em; border:1px solid #b8955877; background:#050c18; border-radius:4px;color:#ffe1a1}
+.magic-belt small {position:absolute;right:0;top:-4px;border-radius:50%;background:#092133;padding:.06em .3em;font:bold .83em Georgia;color:#fff1cd}
+.vitals .attributes{gap:.8em}
+.vitals{gap:.73em}
+.hud .trinkets{width:min(75%,17.6dvh)}
+@media(max-aspect-ratio:4/3) and (orientation:landscape) {
+  .magic-belt {left:22%;width:auto;bottom:calc(var(--gap)*.42);--token:min(5vw,6dvh);}
+  .notice {width:58%;left:23%;justify-content:flex-end;}
+}
+@media(pointer:coarse),(max-width:760px) {
+  .magic-belt b{display:none}
+}
+@media(orientation:portrait) {
+  .magic-belt {left:50%; width:auto;bottom:max(4.8dvh,var(--bottom)); transform:translateX(-50%);flex-direction:column;gap:0;--token:min(11vw,6.4dvh,60px)}
+  .magic-belt button {width:var(--token)}
+}
+@media(orientation:portrait) and (min-aspect-ratio:2/3) {
+  .magic-belt {flex-direction:row;bottom:var(--bottom);--token:6.7dvh;}
+  .hud .counters {left:31%;top:calc(var(--gap) + var(--arena-h) + 8dvh)}
+  .hud .inventory {right:30%;top:calc(var(--gap) + var(--arena-h) + 8dvh)}
+}
+@media(pointer:coarse) and (orientation:landscape),(max-height:520px) and (orientation:landscape) {
+  .magic-belt {left:auto;right:0;width:var(--flank);top:41dvh;bottom:auto;transform:none;--token: min(5.1vw,10.7dvh,74px)}
+  .notice {width:100%;left:0;justify-content:center}
+}
+@media(orientation:portrait) and (max-height:680px) {
+  .magic-belt {bottom:max(2dvh,env(safe-area-inset-bottom));--token:min(11vw,6.4dvh)}
+}

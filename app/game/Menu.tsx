@@ -140,6 +140,7 @@ export function Guide({ close }: {close: () => void}) {
   return <Dialog name="操作指南" close={close}>
     <div className="guide">
       <div><kbd>W A S D</kbd> 移动 <kbd>← ↑ ↓ →</kbd> 按住射击</div>
+      <div><kbd>Q E 空格</kbd> 释放法术，未瞄准时自动锁敌。</div>
       <div><kbd>Esc</kbd> 暂停 <kbd>M</kbd> 静音 <kbd>F</kbd> 全屏</div>
       <p>触屏时，用左侧摇杆移动，右侧按住射击，滑动可以变向。</p>
       <p><Icon name="guide"/> 清除房间内所有敌人，沿发光的箭头前进。红色标记出现时，向侧面闪避。</p>
