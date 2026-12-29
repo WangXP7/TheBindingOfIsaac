@@ -1,0 +1,69 @@
+.resume-voyage {
+  position:absolute; left:50%; bottom:calc(var(--bottom) + 2.4vmin); transform:translateX(-50%);
+  display:inline-flex; align-items:center; gap:.55em; padding:.55em 1.45em;
+  color:#ffdf94; letter-spacing:.1em; background:linear-gradient(90deg,transparent,#091222ed 16% 84%,transparent);
+  font:600 clamp(13px,1.85vmin,24px) var(--serif); border-block:1px solid #e6b96a69; white-space:nowrap;
+}
+.resume-voyage .icon {color:#9fffe4}
+.heart { min-width:0 }
+.long-hearts .heart {width:min(17%,1.7em)}
+.chapter-end {font:500 1em/1.6 var(--serif);color:#ffe6a5;padding-top:.72em}
+.offer-sheet { line-height:1.65; color:#d3dfdf; }
+.offer-sheet b {color:#ffdf98}
+.offer-cards { display:flex; justify-content:center; align-items:stretch; gap:clamp(8px,1.55vw,22px); margin:clamp(8px,2.7dvh,34px) auto 1em; }
+.offer-cards button {
+  width:31%; display:flex; flex-direction:column; align-items:center; position:relative; gap:.58em;
+  color:#fbeccf; line-height:1.4; padding:1.35em .7em; border:1px solid #927650bd;
+  box-shadow:inset 0 0 0 3px #071121,inset 0 0 0 4px #8d75454d;
+  background:radial-gradient(ellipse farthest-side at center top, #293c4a90,#060d1ced);
+  transition:transform .16s,box-shadow .2s;
+}
+.offer-cards button::before, .offer-cards button::after {content:"";position:absolute; top:-.33em;left:50%;width:.64em;height:.64em;background:#263140; transform:translateX(-50%) rotate(45deg); border:1px solid #b38c52}
+.offer-cards button::after {top:auto;bottom:-.33em}
+.offer-cards [aria-pressed="true"] {
+  background:radial-gradient(ellipse farthest-side at center top,#5d664e91,#102b32);
+  border-color:#ffd77f; transform:translateY(-4px); box-shadow:0 4px 20px #0007,inset 0 0 16px #f9c55b3b,inset 0 0 0 3px #1a2226,inset 0 0 0 4px #d2ae68;
+}
+.offer-cards [aria-pressed="true"]::before,.offer-cards [aria-pressed="true"]::after{background:#ffe793;box-shadow:0 0 12px #ffe473}
+.offer-cards i,.bag-list i { text-align:center; display:block; background:center/contain no-repeat; aspect-ratio:1; width:min(66%,14dvh,124px); filter:drop-shadow(0 4px 10px #0009); }
+.offer-cards b { font:bold 1.42em/1.6 var(--serif);color:#ffebba }
+.offer-cards span { font-size:.78em; color:#85f3dc; letter-spacing:.15em }
+.offer-cards small { color:#c8dbdd; max-width:12em; font-size:.92em; }
+.offer-note { color:#c3d1cd; margin:0 auto 1em; font-size:.86em; }
+.bag-list,.berth {margin:0 auto 1.2em; color:#c5d6d6; line-height:1.5; font-size:14px}
+.bag-list article,.berth button[data-testid^="resume"] { display:flex; gap:1em; align-items:center; text-align:left; border-bottom:1px solid #ffd7872e; padding:1em 0; }
+.bag-list i {width:clamp(40px,5vmin,66px);flex-shrink:0}
+.bag-list b,.berth b {color:#ffdf99; font-family:var(--serif); font-size:1.12em; letter-spacing:.06em}
+.bag-list>p,.berth p {margin:1em auto; color:#cbd2d7;}
+.berth button[data-testid^="resume"] {width:100%; background:linear-gradient(90deg,#d4af6400,#af833224,#d4af6400); color:#e7dbba;}
+.berth span {flex:1}
+.berth small {display:block; margin-top:.5em; color:#b7dbdf; font-size:.91em;}
+.berth .icon { color:#ffd270; margin-inline:.4em; }
+@media (orientation:portrait) and (max-width:720px) {
+  .resume-voyage { bottom:calc(var(--bottom) + 13px); font-size:12px; padding:.45em .75em;}
+  .offer-cards {flex-direction:column; gap:10px}
+  .offer-sheet {font-size:13px}
+  .offer-cards button {width:100%; display:grid; grid-template-columns:min(12dvh,19vw) 1fr; padding:.65em; gap:0 .72em;text-align:left}
+  .offer-cards i {grid-row:1/4; width:100%; max-height:11dvh;}
+  .offer-cards b {font-size:1.15em}
+  .offer-cards small {max-width:none; font-size:.8em}
+  .offer-cards span {font-size:.75em}
+  .offer-cards [aria-pressed=true]{transform:none}
+  .offer-cards [aria-pressed=true]::before{left:0;top:45%}
+  .offer-cards button::after,.offer-cards button:not([aria-pressed=true])::before{display:none}
+  .berth button[data-testid^="resume"] {gap:.5em;}
+}
+@media (max-height:530px) and (orientation:landscape) {
+  .offer-sheet,.modal .offer-cards button:not(.primary){font-size:12px;}
+  .offer-cards button {gap:.2em;padding:.65em;width:32%}
+  .offer-cards{margin:9px auto}
+  .offer-note{margin-bottom:0}
+  .offer-cards b {font-size:1.13em}
+  .offer-cards i {width:min(12dvh,56px)}
+  .offer-cards span {display:none}
+  .resume-voyage{bottom:calc(var(--bottom) + 3.5vmin);font-size:11px}
+}
+@media (max-height:400px) and (orientation:landscape) {
+  .offer-note { display:none }
+  .offer-cards i {width:min(12dvh,44px)}
+}

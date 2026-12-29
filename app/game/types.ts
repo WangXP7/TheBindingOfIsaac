@@ -83,7 +83,7 @@ export interface GameSnapshot {
   config: Expedition;
   station?: import("./campaign").Station;
   mission?: import("./encounter").EncounterSnapshot;
-  magic: { cooldowns:number[]; maximum:number[]; ranks:number[]; casts:number; shield:boolean };
+  magic: { cooldowns:number[]; maximum:number[]; ranks:number[]; casts:number; shield:boolean; ward?:boolean };
   phase: GamePhase;
   seed: string;
   floor: number;

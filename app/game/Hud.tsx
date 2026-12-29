@@ -1,5 +1,6 @@
 import type { GameSnapshot, MapRoomSnapshot } from "./types";
 import { FLOORS, ITEMS, formatTime } from "./content";
+import { countBlessings } from "./voyage";
 import { dataImage } from "./art/vector";
 import { relic } from "./art/relics";
 import { asset } from "./content";
@@ -74,7 +75,7 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
     </header>
     <section className="vitals">
       <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}/>
-      <div className="hearts" data-testid="hud-health" aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
+      <div className={s.stats.maxHealth>10?"hearts long-hearts":"hearts"} data-testid="hud-health" aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
         {Array.from({ length: Math.ceil(s.stats.maxHealth / 2) }, (_, i) =>
           <Heart key={i} amount={s.health - i * 2} />)}
       </div>
@@ -95,8 +96,8 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
       <span aria-label="击败"><Icon name="mask"/>{s.run.kills}</span>
       <span aria-label="用时"><Icon name="time"/>{formatTime(s.run.elapsedMs)}</span>
     </div>
-    <button className="inventory" type="button" aria-label="查看遗物" onClick={onBook}>
-      <span><Icon name="book" />遗物 {s.inventory.length}</span>
+    <button className="inventory" type="button" aria-label={m?"旅途行囊":"查看遗物"} onClick={onBook}>
+      <span><Icon name="book" />{m?"行囊 "+countBlessings(s.config.cargo):"遗物 "+s.inventory.length}</span>
       <span className="trinkets">{gear.map(id =>
         <i key={id} title={ITEMS.find(r => r.id === id)?.name} style={{ backgroundImage: `url("${relics[id]}")` }} />)}
       </span>

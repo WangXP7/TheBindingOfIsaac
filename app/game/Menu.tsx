@@ -3,13 +3,14 @@ import { Icon, Corners, Primary, Rule } from "./Icons";
 import { asset, ITEMS, formatTime } from "./content";
 import { epilogue } from "./art/epilogue";
 import { dataImage } from "./art/vector";
-import { TOTAL, objectives, rules, type Expedition, type Station } from "./campaign";
+import { TOTAL, objectives, rules, regions, type Expedition, type Station } from "./campaign";
+import { crossesChapter, hasNext, readTicket } from "./voyage";
 import { readProfile } from "./profile";
 import { Attributes, IconButton, MapView, relics } from "./Hud";
 import type { Preferences } from "./sound";
 import type { GameSnapshot } from "./types";
 
-export type Panel = "journey" | "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
+export type Panel = "draft" | "berth" | "replace" | "pack" | "journey" | "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
 const dawn = dataImage(epilogue(true), 2);
 const dusk = dataImage(epilogue(false), 2);
 
@@ -72,6 +73,9 @@ export function Title({ begin, open, ready, error, muted, toggleMute, full, togg
         {error && <p role="alert">游戏资源加载失败，请重试。</p>}
       </div>
     </div>
+    {ready&&(readTicket("story")||readTicket("endless"))&&
+      <button type="button" className="resume-voyage" data-testid="resume" onClick={()=>open("berth")}>
+        <Icon name="flag"/>继续旅途</button>}
     <button type="button" className="help" onClick={() => open("guide")}><Icon name="guide"/>操作指南</button>
     <span className="edition" aria-hidden="true">V 2.0</span>
   </section>;
@@ -176,7 +180,7 @@ export function Pause({ snapshot, resume, open }: {
     </div>
     <Primary onClick={resume}>继续下潜</Primary>
     <div className="pause-actions">
-      <button type="button" onClick={() => open("collection")}><Icon name="book"/>遗物图鉴</button>
+      <button type="button" onClick={() => open(snapshot.station?"pack":"collection")}><Icon name="book"/>{snapshot.station?"旅途行囊":"遗物图鉴"}</button>
       <button type="button" onClick={() => open("settings")}><Icon name="gear"/>游戏设置</button>
       <button type="button" onClick={() => open("guide")}><Icon name="guide"/>操作指南</button>
       <button type="button" onClick={() => open("abandon")}><Icon name="home"/>返回标题</button>
@@ -185,25 +189,28 @@ export function Pause({ snapshot, resume, open }: {
   </Dialog>;
 }
 
-export function Result({ snapshot: s, restart, home, chart, best }: {
-  snapshot: GameSnapshot; restart: (seed?: string, config?:Expedition) => void; chart:()=>void; home: () => void; best: number;
+export function Result({ snapshot: s, restart, home, chart, onward, best }: {
+  snapshot: GameSnapshot; restart: (seed?: string, config?:Expedition) => void; chart:()=>void; onward:()=>void; home: () => void; best: number;
 }) {
   const won = s.phase === "won";
   const reward=readProfile().lastReward;
-  const onward=won && (s.config.kind==="story" && s.config.stage<TOTAL-1 || s.config.kind==="endless");
-  const label = s.mission?.outcome==="lost" ? s.mission.detail : won && s.mission ? "委托达成" : won ? "长夜破晓" : "提灯熄灭";
+  const canContinue=won&&hasNext(s.config);
+  const chapter=won && crossesChapter(s.config);
+  const finale=chapter && s.config.stage===TOTAL-1;
+  const label = finale?"黎明归来":chapter?"航路开辟":s.mission?.outcome==="lost" ? s.mission.detail : won && s.mission ? "委托达成" : won ? "长夜破晓" : "提灯熄灭";
   return <Dialog name={label} testId={won ? "win-overlay" : "death-overlay"} crest={won ? dawn : dusk}>
     <div data-testid="run-stats" className={won ? "result win" : "result"}>
       <p>{s.station?s.station.title:won ? "三层守卫尽数倒下，沉城重见月光。" : `第 ${s.floor} 层　·　${s.floorName}`}</p>
+      {chapter&&s.station&&<p className="chapter-end">{regions[s.station.region][2]}</p>}
       <dl>{[
-        ["历时", formatTime(s.run.elapsedMs)], ["清房", s.run.roomsCleared], ["击败", s.run.kills],
-        ["守卫", s.run.bossesDefeated], ["遗物", s.run.itemsCollected], ["受伤", s.run.damageTaken],
+        ["历时", formatTime(s.run.elapsedMs)], [s.station?"施法":"清房", s.station?s.magic.casts:s.run.roomsCleared], ["击败", s.run.kills],
+        ["守卫", s.run.bossesDefeated], [s.station?"生命":"遗物", s.station?s.health:s.run.itemsCollected], ["受伤", s.run.damageTaken],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       {!s.station && best > 0 && <p className="record">最快通关　{formatTime(best)}</p>}
       {won&&reward>0&&<p className="record">首胜 · 获得 {reward} 星辉</p>}
       <p className="seed">{s.seed}</p>
     </div>
-    {onward?<Primary testId="continue" onClick={()=>restart(undefined,{...s.config,stage:s.config.stage+1})}>前往下一站</Primary>:
+    {canContinue?<Primary testId="continue" onClick={onward}>{chapter?"前往下一章":"挑选祝福"}</Primary>:
       <Primary testId="restart-button" onClick={() => restart()}>{s.station?"再次挑战":"新的旅程"}</Primary>}
     <div className="menu-links">
       {s.station?<button type="button" data-testid="show-chart" onClick={chart}><Icon name="map"/>远征航图</button>:

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { GameBridge, initialSnapshot } from "./bridge";
 import { TOTAL, getDaily, standard, type Expedition } from "./campaign";
+import { Draft, Mooring, Pack } from "./Draft";
+import { checkpoint, discard, finishTicket, isVoyage, readTicket, storeTicket, type Ticket } from "./voyage";
 import { Journey } from "./Journey";
 import { readKit, saveKit } from "./kit";
 import { readProfile, recordStation } from "./profile";
@@ -37,6 +39,7 @@ export default function GameClient() {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [prefs, setPrefs] = useState(defaults);
   const [panel, setPanel] = useState<Panel>(null);
+  const [ticket, setTicket] = useState<Ticket>();
   const [plan, setPlan] = useState<Expedition>(standard);
   const [full, setFull] = useState(false);
   const [canFull, setCanFull] = useState(false);
@@ -72,6 +75,12 @@ export default function GameClient() {
       sound.sync(next);
       if ((next.phase === "won" || next.phase === "dead") && lastPhase !== next.phase) {
         recordStation(next.config,next.run,next.phase==="won",next.magic.casts);
+        if(isVoyage(next.config.kind)){
+          const earned=finishTicket(next);
+          if(earned) storeTicket(earned);
+          else if(next.config.kind==="endless"||next.phase==="won")discard(next.config.kind);
+          setTicket(earned);
+        }
       }
       if (next.config.kind==="classic" && next.phase === "won" && lastPhase !== "won") {
         const time = next.run.elapsedMs;
@@ -144,7 +153,7 @@ export default function GameClient() {
   };
   const prepare = (next:Expedition) => {
     const day=next.kind==="daily"?getDaily():undefined;
-    setPlan({...next,day,stage:day!==undefined?day%TOTAL:next.stage});
+    setPlan({...next,cargo:undefined,day,stage:day!==undefined?day%TOTAL:next.stage});
     setPanel("armory");
   };
   const chart = () => {
@@ -154,8 +163,18 @@ export default function GameClient() {
   const begin = (seed?: string, config:Expedition = title ? standard : snapshot.config) => {
     close();
     audio.current?.unlock();
+    if(isVoyage(config.kind))storeTicket(checkpoint(config));
     const actual=seed??(config.kind==="daily"?"STAR-"+(config.day??getDaily()):undefined);
     bridge.command({ type: "restart", seed:actual, config });
+  };
+  const resume = (t:Ticket) => {
+    setTicket(t);
+    setPlan(t.plan);
+    if(t.offer)setPanel("draft");
+    else begin(undefined,t.plan);
+  };
+  const depart = (config:Expedition) => {
+    saveKit(config);setPlan(config);begin(undefined,config);
   };
   const home = () => {
     if(snapshot.config.kind==="story")setPlan({...snapshot.config,stage:readProfile().nextStage});
@@ -199,27 +218,32 @@ export default function GameClient() {
     <Panorama calm={prefs.calm || !title} />
     <div className="arena" aria-hidden={title}>
       <div className="game-stage" data-testid="game-canvas" ref={stage} />
-      {!title && <Hud snapshot={snapshot} cast={slot=>bridge.command({type:"cast",slot})} onPause={pause} onBook={() => open("collection")} onMute={toggleMute} muted={prefs.muted}/>}
+      {!title && <Hud snapshot={snapshot} cast={slot=>bridge.command({type:"cast",slot})} onPause={pause} onBook={() => open(snapshot.station?"pack":"collection")} onMute={toggleMute} muted={prefs.muted}/>}
     </div>
     {phase === "playing" && <TouchControls bridge={bridge} />}
     {title && <Title begin={() => begin()} open={open} ready={snapshot.ready} error={failure}
       muted={prefs.muted} toggleMute={toggleMute} full={full} toggleFull={toggleFull} canFull={canFull}/>}
-    {panel === "journey" ? <Journey initial={plan} select={prepare} close={close}/> :
+    {panel==="pack"?<Pack config={snapshot.config} close={close}/> :
+      panel==="draft" && ticket?<Draft ticket={ticket} continueRun={next=>begin(undefined,next)} close={close}/> :
+      panel==="berth"||panel==="replace"?<Mooring close={panel==="replace"?()=>setPanel("armory"):close} load={resume}
+        fresh={panel==="replace"?()=>depart(plan):undefined}/> :
+      panel === "journey" ? <Journey initial={plan} select={prepare} close={close}/> :
       panel === "armory" ? <Armory initial={plan} close={()=>setPanel("journey")} depart={config=>{
         if(config.kind==="daily"&&config.day!==getDaily()){setPanel("journey");return;}
-        saveKit(config);setPlan(config);begin(undefined,config);
+        if(isVoyage(config.kind) && readTicket(config.kind)) {setPlan(config);setPanel("replace");return;}
+        depart(config);
       }}/> :
       panel === "observatory" ? <Observatory close={close}/> :
       panel === "settings" ? <Settings preferences={prefs} change={change} close={close} full={full} canFull={canFull} toggleFull={toggleFull}/> :
       panel === "guide" ? <Guide close={close}/> :
       panel === "collection" ? <Collection inventory={title ? [] : snapshot.inventory} close={close}/> :
       panel === "abandon" ? <Dialog name="结束本次旅程？" close={close}>
-        <p className="confirm">返回标题后，本局进度将丢失。</p>
+        <p className="confirm">{isVoyage(snapshot.config.kind)?"将保留本站开局的生命与祝福。":"返回标题后，本局进度将丢失。"}</p>
         <Primary onClick={close}>保留进度</Primary>
         <button className="abandon" type="button" onClick={home}>确认返回标题</button>
       </Dialog> :
       phase === "paused" ? <Pause snapshot={snapshot} resume={pause} open={open}/> :
-      finished ? <Result snapshot={snapshot} restart={begin} home={home} chart={chart} best={best}/> : null}
+      finished ? <Result onward={()=>ticket&&resume(ticket)} snapshot={snapshot} restart={seed=>begin(seed,snapshot.config.kind==="endless"?{...snapshot.config,stage:0,cargo:undefined}:snapshot.config)} home={home} chart={chart} best={best}/> : null}
     {audioError && !prefs.muted && <button className="audio-error" type="button" onClick={() => {
       setAudioError(false);
       audio.current?.retry();

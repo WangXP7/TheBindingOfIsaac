@@ -7,6 +7,14 @@ const loadouts = {
 
 await checkGame(async ({page,snap,click,send,shot,state}) => {
   await click("start-button");
+  await send("reset",{seed:"STAR-CLEAR",config:{kind:"trial",trial:"dodge",stage:7,
+    hero:"storm",deck:loadouts.storm,level:"normal"}});
+  await page.waitForFunction(()=>window.__ISAAC_E2E__.snapshot().bullets.length>=4);
+  const count=await snap();
+  await page.keyboard.press("Space");
+  const cleared=await snap();
+  assert.equal(cleared.bullets.length,0,"all enemy bullets must be removed on nova");
+  console.log("nova: cleared all",count.bullets.length,"bullets");
   for (const [hero,deck] of Object.entries(loadouts)) {
     await send("reset",{seed:"DEEPS-14",config:{hero,deck,kind:"classic",stage:0,level:"normal"}});
     const opening = await snap();

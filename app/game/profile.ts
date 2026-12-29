@@ -17,11 +17,11 @@ export const talents = {
   hp:       ["灯心", "生命上限 +1", 1],
   speed:    ["逐浪", "移动速度 +20", 20],
   shield:   ["潮盾", "开战时获得 1.8 秒无敌", 1800],
-  heal:     ["归港", "胜利后回复 1 点生命", 1],
+  heal:     ["归港", "经典清房、远征续战多回 1 生命", 1],
   cooldown: ["回响", "技能冷却时间 −10%", .1],
   range:    ["望月", "射程 +90", 90],
   spell:    ["辉光", "技能伤害 +20%", .2],
-  luck:     ["天眷", "额外掉落概率 +15%", .15],
+  luck:     ["天眷", "经典掉率 +15%，续战有 15% 额外选项", .15],
 } as const satisfies Record<TalentId, readonly [string, string, number]>;
 
 export interface BattleLog {

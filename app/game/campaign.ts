@@ -97,6 +97,7 @@ export interface Expedition {
   trial?: Objective;
   autoAim?: boolean;
   day?: number;
+  cargo?: import("./voyage").Cargo;
 }
 export const standard: Expedition = {
   kind: "classic", stage: 0, hero: "ember", deck: ["meteor","blade","comet"], level: "normal", autoAim:false,
