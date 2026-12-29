@@ -16,7 +16,8 @@ export async function checkGame(test, options={}) {
   const browser = await chromium.launch({ executablePath, headless:true, args:["--enable-unsafe-swiftshader"] });
   const errors = [];
   try {
-    const page = await browser.newPage({ viewport:{width:1366,height:768}, ...options });
+    const context = await browser.newContext({ viewport:{width:1366,height:768}, ...options });
+    const page = await context.newPage();
     page.on("pageerror", error=>errors.push(error.stack?.slice(0,500) || error.message));
     page.on("console", entry=>{ if(entry.type()==="error") errors.push(entry.text().slice(0,250)); });
     page.setDefaultTimeout(18000);

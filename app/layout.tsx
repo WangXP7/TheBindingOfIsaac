@@ -5,6 +5,7 @@ import "./game/armory.css";
 import "./game/journey.css";
 import "./game/draft.css";
 import "./game/observatory.css";
+import "./game/gilding.css";
 
 const title = "TEARFALL 泪渊 — 沉月圣堂";
 const description =
@@ -37,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: imageUrl,
           width: 1600,
           height: 900,
-          alt: "TEARFALL 泪渊：旅人提灯眺望沉月圣堂",
+          alt: "TEARFALL 泪渊：绯灯骑士与沉月圣堂",
         },
       ],
     },

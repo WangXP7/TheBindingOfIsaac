@@ -1691,8 +1691,22 @@ class DungeonScene extends Phaser.Scene {
     if(this.station){
       const terrain=this.image(CX,CY,"terrain-"+regions[this.station.region][4],1);
       this.roomObjects.push(terrain.setDisplaySize(WIDTH,HEIGHT).setAlpha(.61));
+      const {region,route}=this.station;
+      // The stone inlay stays below props and objective markers. It never
+      // shares their pulsing light, so it cannot look like a usable portal.
+      const stamp=this.image(CX,CY,"province-"+region,2);
+      const isBoss=room.kind==="boss";
+      const scale=isBoss?.62:1;
+      this.roomObjects.push(stamp.setDisplaySize(368*scale,200*scale).setAlpha(isBoss?.28:.39));
+      if(route>0){
+        const glass=[0,0x912c1d,0x174c72,0x250e4c][route];
+        const veil=this.add.rectangle(CX,CY,WIDTH,HEIGHT,glass,route===3?.2:.115);
+        this.roomObjects.push(veil.setDepth(1));
+      }
     }
-    const shaftHue=[0x7acbff,0xffdf81,0xce8aff,0xff8b3c][this.biome];
+    const shaftHue=this.station&&this.station.route!==0?
+      [0,0xff8b6d,0x72ffe5,0xdd84ff][this.station.route]:
+      [0x7acbff,0xffdf81,0xce8aff,0xff8b3c][this.biome];
     this.shafts=[205,749].map((x,i)=>{
       const beam=this.image(x,i?HEIGHT-153:153,"sun-shaft",3).setTint(shaftHue);
       return beam.setFlip(false,i===1).setFlipX(i===1).setAlpha(.34).setBlendMode(Phaser.BlendModes.ADD);

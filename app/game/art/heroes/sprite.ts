@@ -1,5 +1,6 @@
 import { gem, icon, mirror, type Illustration } from "../vector";
-import { paint, g, p, l, oval, star, inks, ink, silk, hair, plate, skin, gilt, halo, type HeroId, type Colors } from "./palette";
+import { paint, g, p, l, oval, star, inks, ink, silk, hair, plate, skin, gilt, type HeroId, type Colors } from "./palette";
+import { boots, mantle, regalia, textiles, weapon } from "./embroidery";
 
 function face(id: HeroId, c: Colors) {
   const king = id === "storm";
@@ -36,7 +37,8 @@ function hood(c: Colors, back: boolean, flutter: number) {
 }
 
 function ice(c: Colors, back: boolean, flutter: number) {
-  return p("M-21 3Q-26-23-13-29Q0-37 16-28Q25-20 20-2L24 12 14 6-12 6-21 13Z", hair, ink, 2.4) +
+  return p("M-21 3Q-26-23-13-29Q0-37 16-28Q25-20 20-2L24 10 16 6 13 7 10-5-11-4-14 7-17 4-21 13Z", hair, ink, 2.4) +
+    mirror(p("M16-7Q17 2 20 7L16 4 15 1Z",c.hair[2]))+
     mirror(p("M10-15L28-20Q22-7 13-6Z", skin, ink, 1.8) +
       p("M15-12L24-17 20-11Z", c.skin[2]) + gem(19,-6,.45,c.glow)) +
     (back ? p("M-20-10Q-3-5 9-24L5-15 18-22Q13-7 6-4L16-10 13 3-5 11-1 4-14 4Z", c.hair[2]) +
@@ -67,7 +69,7 @@ function tempest(c: Colors, back: boolean) {
 }
 
 function spring(c: Colors, back: boolean, flutter: number) {
-  return p("M-21 5Q-26-16-15-27L-18-32-7-30Q8-36 19-23Q22-14 17-8L23 10 10 4-9 10Z", hair, ink, 2.4) +
+  return p("M-21 5Q-26-16-15-27L-18-32-7-30Q8-36 19-23Q22-14 17-8L23 10 13 2 11-6-10-4-14 4Z", hair, ink, 2.4) +
     mirror(g(`rotate(${flutter * 1.5} 14 -4)`,p("M14-8Q26-10 24 3L27 8Q16 11 15 3L10 1Z", hair, ink, 1.6)) +
       p("M11-7L28-17Q26-6 15-4Z", skin, ink, 1.9) +
       p("M13-13L15-26 22-38 22-28 29-32 26-27 31-24 23-23Z", gilt, ink, 1.9) +
@@ -83,83 +85,71 @@ function spring(c: Colors, back: boolean, flutter: number) {
     gem(0,-22,.5,c.metal[1]);
 }
 
-// At combat scale, broad weapon shapes read more clearly than their filigree.
-function weapon(id: HeroId, c: Colors, stride: number) {
-  switch (id) {
+
+// Orthogonal to the vertical hair gradients: the light always catches one
+// plane while the adjacent lock turns away from it.
+function detail(id:HeroId,c:Colors,back:boolean,flutter:number) {
+  switch(id) {
     case "ember":
-      return g(`translate(23 ${18 - stride * .45}) rotate(${stride * 2})`,
-        oval(0,0,18,18,halo) +
-        l("M-5-6Q-6-22 0-16Q7-14 5-7",c.metal[1],2) +
-        p("M-9-6L0-13 9-6 7 8 0 12-7 8Z", gilt, ink, 1.7) +
-        p("M-5-4L0-8 5-4 4 6 0 8-4 6Z", "#ffea5e") + p("M-3 4L2-7 3 3 0 6Z","#fff") +
-        l("M-8-6H8M-6 7H6",c.metal[2],1.4) + oval(0,1,15,15,halo,.46) + star(2,1,.76));
+      return (back ?
+        p("M-17-20Q-7-30 0-31Q12-26 19-16L12-9 5-11 0-5-5-11-12-10Z", "url(#brocade)",c.cloth[3],1.15)+
+        mirror(p("M0-9Q10-17 9-24L14-21Q13-14 0-9Z",c.cloth[1])+
+          p("M1-14L5-22 6-17 11-19 6-14Z",gilt))+
+        p("M-3-19L0-28 3-19 0-13Z",c.metal[1])+star(0,-18,.53)+
+        l("M-17-10Q-9-6-3-7M4-4L13-8",c.cloth[2],1.36) :
+        p("M-12-17L-5-23-8-18-3-20-10-14Z",c.hair[0])+
+        p("M6-22Q15-19 16-9L12-17Z",c.hair[1])+
+        l("M-17-14L-15-19-6-24M6-25L12-21",c.metal[0],1.13)+
+        p("M12-8L16-4 15 3 18 6 14 4Z",c.hair[1]))+
+        p("M3-35Q15-33 21-22L16-26 16-23Z",c.cloth[1])+
+        g(`rotate(${flutter*1.5} -18 -14)`,
+          p("M-22-17L-29-28-24-24-21-21Z",c.metal[0])+
+          l("M-29-19L-25-14-22-14",c.metal[1],1.15));
     case "frost":
-      return p("M22-4L27 13 21 33Q33 26 32 14L39 10 32 6Q33-2 23-13Z", silk, ink, 1.9) +
-        l("M22-6L17 12 21 32M29 8L31 13 26 24",c.light,1.6) +
-        p("M13 13L31 10 35 7 40 10 34 15 32 13Z", "#dfffff", ink, .8) + gem(28,12,.5,c.glow);
+      return (back ?
+        mirror(p("M4-15Q13-22 17-18L11-13 15-13 7-8 3-9 7-12Z",c.hair[1])+
+          l("M7-8L13-11 15-14",c.hair[3],1.05))+
+        g(`rotate(${-flutter*3} 0 -6)`,
+          p("M-5-1L4 4 1 7-7 3ZM-5 8L1 12-1 16-5 12Z",c.hair[1])+
+          p("M6 1L1 7 6 6ZM-1 11L5 9 2 13Z",c.hair[3])+
+          p("M-4 15L3 16 2 19-3 19Z",gilt,ink,.95)+
+          p("M-3 19L2 19 0 25-4 22Z",c.hair[1])) :
+        p("M-17-16L-8-26-10-21 1-26-5-18-10-16-8-20Z",c.hair[1])+
+        p("M6-19L11-22 17-17 13-18 14-12Z",c.hair[2])+
+        mirror(p("M15-7Q17 1 19 6L16 4 15 7 14 1Z",c.hair[1])))+
+        mirror(p("M16-17L21-28 21-21 29-28 24-21 27-21 20-17Z",c.light)+
+          p("M16-16L24-19 21-16Z",c.metal[2]))+
+        star(1,-29,.37);
     case "storm":
-      return g(`translate(23 14) scale(.94) rotate(${14 - stride * 1.5})`,
-        p("M-3-4H3V21H-3Z", gilt, ink, 1.9) +
-        p("M-13-10L-8-13 0-10 9-13 14-9 13 8 8 11 0 7-9 11-13 8Z",plate,ink,2) +
-        mirror(p("M6-11L10-11 12-8 11 8 6 9 9 2Z",gilt)) +
-        p("M-9-5L-3-6 1-12 8-6 9 2 0 9-7 5Z",silk,ink,1.5) +
-        p("M2-10L-6 1 0 0-2 8 6-3 1-3Z",c.light));
+      return (back ?
+        p("M-17-22L-14-12-4-16 0-12 4-16 13-14 17-20 11-16 0-18-11-16Z",c.hair[2])+
+        mirror(p("M1-1L14-10 14-6 7 0 3 1Z",c.steel[1])+
+          l("M4-13L11-10",c.metal[0],1.2)) :
+        p("M-11-5L-4-2 1 0 11-4 7 1 4 0 0 4-2 1-5 2Z",c.hair[3])+
+        l("M-9-4L-6-1M6 0L10-4",c.hair[2],1.15)+
+        p("M-4-17L-10-16-6-19 7-20 4-17 2-18 1-16Z",c.hair[2]))+
+        mirror(p("M16-26L22-23 28-28 23-20 17-22Z",c.metal[0])+
+          p("M14-19L21-17 18-12Z",c.steel[0])+
+          p("M17-10L21-15 19-6 16-4Z",c.steel[2])+
+          l("M5-21L12-25 15-24",c.metal[0],1.05))+
+        p("M-17-30L-12-27-13-32-3-29-7-26-13-25Z",c.hair[1])+
+        star(1,-30,.36);
     case "bloom":
-      return g(`translate(26 7) rotate(${10 - stride})`,
-        p("M-1 29Q-8 19-1 12Q2 8-6-3L3-4Q8 4 1 16L2 29Z",gilt,ink,1.8) +
-        p("M1 5Q-11 2-10-11L-4-6-1-15 5-7 11-11Q13-2 1 5Z",silk,ink,1.9) +
-        oval(0,-6,13,13,halo) + gem(0,-5,.78,c.light) +
-        p("M0 15Q4 7 10 10L7 14Z",c.cloth[1],ink,1.2) + star(4,-9,.56));
+      return (back ?
+        mirror(p("M2-16Q11-20 15-16L9-14 15-15 7-9 13-10 8-4 2-2 1-6Z",hair,c.hair[3],1.2)+
+          p("M3-11L10-15 7-11 10-12 4-7Z",c.hair[0]))+
+        g(`rotate(${flutter*3} 0 -4)`,
+          p("M-9-3L-4-9 0-5 5-9 10-4 6-1 8 2 1 1-5 4Z","#ff8f88",ink,1.25)+
+          p("M-7-3L-3-6 0-2 5-6 7-3 0 0Z","#ffe1af")+
+          gem(0,-3,.39,c.light)+p("M-4 2L0 4 4 1 0 9Z",c.hair[1])) :
+        p("M-16-18L-12-22-7-24-10-20-4-21-8-17Z",c.hair[1])+
+        p("M4-19L8-21 14-18 10-18 14-14Z",c.hair[1]))+
+        mirror(p("M13-25L17-22 12-21 17-20 10-20 7-25Z",c.cloth[1])+
+          p("M22-26L24-29 22-23 18-20Z",c.metal[0])+
+          p("M23-20L29-21 24-19Z",c.light)+
+          p("M17-3Q22-2 23 4L19 1 19 5 16 3Z",c.hair[1]))+
+        p("M-4-25L-1-25 0-32 2-25 7-27 3-23Z","#ffe0b0");
   }
-}
-
-function mantle(id: HeroId, c: Colors, stride: number) {
-  const tail = stride * .82;
-  const flare = id==="storm" ? 1.01 : 1;
-  return g(`scale(${flare} 1)`,
-    p(`M-13-2C-25 5-22 ${17 + tail}-34 ${24 + tail}L-21 25-26 30-7 26 0 29 23 25 15 11 16 1Z`, silk, ink, 2.4) +
-    p(`M-16 3Q-21 18-30 ${22 + tail}L-17 20-21 28-11 21Z`,c.cloth[2]) +
-    l(`M-30 ${23 + tail}Q-17 20-13 14M-21 27L-9 22`,c.metal[1],1.3) +
-    p(`M-11 3Q-25 7-37 ${1 + tail}L-31 ${9 + tail}-38 ${13 + tail}Q-21 ${18 + tail}-11 8Z`,silk,ink,2) +
-    l(`M-34 ${5 + tail}Q-22 ${11 + tail}-12 7`,c.cloth[0],1.4)) +
-    (id==="frost" ? g(`rotate(${-10 + stride * 2} -21 6)`,
-      p("M-18 1L-25-8-29-8-31-18-25-16-12 3ZM-16 1L-23-11-23-19-19-11Z",gilt,ink,1.4)) :
-    id==="bloom" ? g(`rotate(${stride * 1.5} -20 7)`,
-      p("M-11 8Q-35-12-38-10Q-35 2-30 5L-37 7Q-27 17-11 8Z",silk,ink,1.6) +
-      l("M-34-6L-29 1-17 7M-31 8L-17 8",c.light,1.5)) : "");
-}
-
-function boots(id: HeroId, stride: number) {
-  return [-1,1].map(side => g(`scale(${side} 1) translate(1 ${stride * side}) rotate(${-stride * 2.4 * side} 7 20)`,
-    p("M1 14H12L13 27 17 31 16 34H2L3 30Z",plate,ink,2.3) +
-    p("M2 21L13 19 13 23 7 26 3 24Z",id==="storm"?gilt:silk) +
-    l("M3 21L13 20M7 31L12 29", id==="frost"?"#c7fcff":"#ffdb8a",1.5)
-  )).join("");
-}
-
-function regalia(id: HeroId, c: Colors, back: boolean, stride: number) {
-  const armor = p("M-12 2L1-1 14 1 12 14 16 21 4 23 0 26-13 21-10 15Z", back?silk:plate,ink,2.5) +
-    (back ? p("M-9 9Q-2 17-10 20L0 24 10 20Q3 16 9 9Z",c.cloth[3]) +
-        star(0,15,1.1,c.metal[1]) + l("M-12 20L0 24 13 20",c.metal[1],1.2)
-      : p("M-10 6L0 11 10 6 9 14 0 19-9 14Z",gilt,ink,1.6) +
-        p("M-8 11L0 15 8 11 7 15 0 20-7 15Z",plate) +
-        p("M-10 17L0 20 10 17 12 20 0 24-11 20Z",silk,ink,1) +
-        l("M-9 16L0 19 9 16",c.metal[1],1.3));
-  const shoulders = mirror(
-    p("M10 2L17-2 23 7 18 16 12 12Z",plate,ink,2) +
-    p(id==="storm" ? "M8 4L19-5 29 1 25 10 28 14 12 9Z" : "M9 3L17 0 22 6 14 10Z", id==="bloom"?silk:gilt,ink,1.6) +
-    p(id==="storm" ? "M13 4L21-1 26 2 20 8Z" : "M12 4L17 2 18 5 15 8Z",plate)
-  );
-  const clasp = p("M-17 0Q0 7 17 0L13 7 0 11-15 7Z",silk,ink,2) +
-    l("M-13 3Q1 9 13 3",c.cloth[0],1.3) +
-    gem(0,8,.49,c.light);
-  const blade = id === "ember" ? g(`translate(${-18 + stride * .4} ${14 + stride * .55}) rotate(${stride * 2})`,
-    p("M-4-4L2 4 5 6 3 9-3 5-20 16-16 9-6 1-9-5-6-6Z",gilt,ink,1.8) +
-    p("M-6 1L-17 10-20 16-4 4Z","#ffffdc",ink,.9) +
-    p("M-4 4L-19 15-6 10Z",c.glow)) : "";
-  return (back ? shoulders + armor : armor + shoulders) + blade +
-    g(`translate(${-17 + stride * .4} ${13 + stride * .55})`,
-      p("M-5-3L0-6 5-3 4 4-2 5-5 2Z",plate,ink,1.8) + l("M-4-2L2-4",c.metal[1],1.6)) + clasp;
 }
 
 const heads = { ember: hood, frost: ice, storm: tempest, bloom: spring };
@@ -168,12 +158,12 @@ export function heroSprite(id: HeroId, frame: number, back = false): Illustratio
   const stride = [0, 4, 0, -4][index] * (back ? -1 : 1);
   const flutter = [3, 1, -3, -1][index];
   const c = paint[id];
-  const feet = boots(id, stride);
-  const body = mantle(id,c,stride) + regalia(id,c,back,stride);
-  const head = heads[id](c,back,flutter);
-  const hand = weapon(id,c,stride);
+  const feet = boots(id,c,stride,back);
+  const body = mantle(id,c,stride,flutter) + regalia(id,c,back,stride);
+  const head = heads[id](c,back,flutter) + detail(id,c,back,flutter);
+  const hand = weapon(id,c,stride,back,flutter);
   const embers = star(-31,-3+flutter,.39,c.light) + star(29,21-flutter,.39,c.light);
-  return icon(84,84,inks(c) + `<g stroke-linejoin="round" stroke-linecap="round">${feet}${
+  return icon(84,84,inks(c) + textiles(c) + `<g stroke-linejoin="round" stroke-linecap="round">${feet}${
     g(`translate(0 ${index % 2 ? -2 : 0})`, body + head + hand + embers)
   }</g>`);
 }

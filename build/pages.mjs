@@ -44,10 +44,12 @@ put(entry, js);
 put("cover.png", readFileSync("public/og.png"));
 put("licenses.txt", readFileSync("public/licenses.txt"));
 const title = "TEARFALL 泪渊 — 沉月圣堂";
+const description = "四名旅人，十二道法术。潜入沉没的圣堂，守护灵舟，在风暴中点亮长夜。";
 put("index.html", `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#070d1b"><title>${title}</title>
+<meta name="description" content="${description}"><meta property="og:description" content="${description}">
 <meta name="version" content="${version}"><meta name="revision" content="${source}">
 <link rel="icon" href="${assets["/art/mark.svg"]}"><link rel="canonical" href="${live}">
 <meta property="og:title" content="${title}"><meta property="og:type" content="website">
@@ -89,7 +91,16 @@ if (process.argv.includes("--publish")) {
   const root = git(["ls-tree",prev]).split("\n").filter(line=>!line.endsWith("\tnocturne"));
   if (!root.some(line=>line.endsWith("\tclassic"))) root.push(`040000 tree ${archived}\tclassic`);
   assert.ok(root.includes(`040000 tree ${archived}\tclassic`), "Do not replace a different archive");
-  const next = makeTree("",files);
+  // A previously cached index can still request the previous hashed script.
+  // Retain that one entry through the cache rollover without redirecting anyone.
+  const nextTree = makeTree("",files);
+  const priorHtml = git(["show",prev+":nocturne/index.html"]);
+  const prior = priorHtml.match(/src="\.\/(tearfall-[a-f0-9]+\.js)"/)?.[1];
+  const legacy = git(["ls-tree",prev+":nocturne"]).split("\n").find(line=>{
+    const name=line.split("\t")[1];
+    return /^tearfall-[a-f0-9]+\.js$/.test(name) && name!==entry && (prior===entry || name===prior);
+  });
+  const next = legacy ? git(["mktree"],git(["ls-tree",nextTree])+"\n"+legacy+"\n") : nextTree;
   root.push(`040000 tree ${next}\tnocturne`);
   const tree = git(["mktree"],root.join("\n")+"\n");
   if (git(["rev-parse",prev+"^{tree}"]) !== tree) {

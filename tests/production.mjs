@@ -29,6 +29,9 @@ try {
   assert.equal(await page.evaluate(()=>typeof window.__ISAAC_E2E__), "undefined");
   await page.screenshot({path:base+"/production-title.png"});
   await page.keyboard.press("Enter");
+  await page.getByTestId("mode-story").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("start-button").click();
   await page.waitForFunction(()=>document.querySelector('[data-phase="playing"]'));
   await page.waitForTimeout(1050);
   await page.screenshot({path:base+"/production-room.png"});

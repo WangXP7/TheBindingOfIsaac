@@ -128,36 +128,195 @@ const regalia = [
 ];
 
 export function guardian(floor: number, frame: number) {
-  const jewel = ["#81ffed", "#f493ff", "#ffa33a"][floor - 1];
-  const sway = [0, -3, 0, 3][frame];
-  return icon(180, 180, `${inks}
-  <defs>${linear("hue", [jewel, ["#13687d", "#702aab", "#a72d28"][floor - 1], "#190f28"])}
-    ${glow("halo", jewel)}</defs>
-  <circle r="89" fill="url(#halo)" opacity=".45"/>
-  <g fill="none" stroke="${jewel}" opacity=".68" transform="rotate(${frame * 2})">
-    <circle cy="-3" r="60" stroke-width="1.4"/><circle cy="-3" r="55" stroke-width="2" stroke-dasharray="2 6"/>
-    ${orbit(12, '<path d="M0-73 5-65 0-57-5-65Z"/>')}
+  const lift = [0, -3, 0, 3][frame];
+  const swing = [1, 0, -1, 0][frame];
+  const light = ["#4fffea", "#cf8dff", "#ff571e"][floor - 1];
+  const radiance = `<defs>
+    ${glow("halo", light)}
+    ${linear("hue", ["#fffffc", "#a5eaff", "#bd6fff", "#711ccc", "#32144d"])}
+    ${linear("brass", ["#55252a", "#c57439", "#ffe49a", "#b96320", "#70402b", "#efb966", "#72323b"], true)}
+    ${linear("silver", ["#8c7ad4", "#fcffff", "#f9f6ff", "#bcd3ff", "#897fd5", "#ffdaff"], true)}
+    ${linear("inlay", ["#fffbcb", "#ffbd41", "#8e3214", "#ef7723", "#ffea84"])}
+  </defs>`;
+  const aura = `<ellipse cy="-2" rx="89" ry="84" fill="url(#halo)" opacity=".6"/>`;
+  const coronet = regalia[floor - 1];
+  if (floor === 1) {
+    // A pair of bells serve as both armour and weapons. The hanging copper
+    // clapper moves counter to the keeper's hood, the tolling mallet opposite.
+    return icon(180, 180, `${inks}${radiance}
+    <defs>
+      ${linear("mantle", ["#66ffe4","#0c9b8e","#0a585e","#062f47","#251329"])}
+      ${linear("verdigris", ["#d4ffde","#67f6d4","#248781","#0c4956","#0b2232"])}
+      ${linear("bronze", ["#ffe4a0","#cf904f","#7e481e","#532934","#1d2434"])}
+    </defs>
+    ${aura}
+    <g transform="rotate(${swing*4})">
+      <circle cy="-3" r="60" stroke="#daaa62" stroke-width="3" opacity=".5" fill="none"/>
+      ${orbit(12, '<path d="M0-70 4-64 0-59-4-64Z" fill="#55d3be" stroke="#122938" stroke-width="1.6"/>')}
+    </g>
+    <g transform="translate(0 ${lift})">
+      <path ${outline} fill="url(#mantle)" d="M-43-27Q-49 4-72 46L-51 40-55 61-30 51-35 73-15 65 0 80 15 65 35 73 30 51 55 61 51 40 72 46Q49 4 43-27Z"/>
+      ${mirror(`<path fill="#132537" d="M10 14L38-3 56 48 33 31 47 53 25 42 29 65 10 56Z"/>
+        <path fill="url(#verdigris)" d="M17 11L39 7 52 34 33 23 37 38 25 31 28 61 15 57Z"/>
+        <path fill="#c0ffdf" d="M15 36L29 52 17 45 22 60 9 56Z"/>
+        <path ${outline} fill="url(#brass)" d="M6 26L20 20 27 40 19 50 17 62 2 70Z"/>`)}
+      <path ${outline} fill="url(#bronze)" d="M-36-31Q0-56 36-31L42 7 35 18 24 24 14 47 0 54-14 47-24 24-35 18-42 7Z"/>
+      <path ${outline} fill="#0a222f" d="M-32-14L0-18 32-14 28 8 14 19 0 40-14 19-28 8Z"/>
+      ${mirror(`<circle cx="15" cy="-1" r="22" fill="url(#luna)"/>
+        <path fill="#45ffe2" d="M5-2L27-10Q24 7 11 5Z"/>
+        <path fill="#fdffe2" d="M10-2L24-7 17 1 12 2Z"/>
+        <path ${outline} fill="url(#brass)" d="M5 13L23 7 35 0 30 15 20 21 14 35 5 30Z"/>
+        <path fill="#124349" d="M14 15L26 9 16 22 13 29Z"/>
+        <path fill="#62e0c5" d="M6 20L10 25 9 34 6 32Z"/>`)}
+      <path ${outline} fill="url(#inlay)" d="M-8-13L0-18 8-13 3 6 0 14-3 6Z"/>
+      <g transform="translate(0 -1) scale(1.06 1.04)">${coronet}</g>
+      <path fill="url(#brass)" d="M-32-29Q-18-48 0-44Q18-48 32-29L35-24 0-14-35-24Z"/>
+      <path fill="#64321c" d="M-36-23Q0-8 36-23L31-17 0-10-31-17Z"/>
+      ${mirror(`<path d="M8-41Q25-38 29-28L18-32 22-25 8-28Z" fill="#321c24" opacity=".65"/>
+        <path fill="#fdf2a5" d="M13-43Q24-44 34-27L25-34Z"/>
+        <path fill="url(#verdigris)" d="M34-24L38-22 32-17 22-16 29-20Z"/>
+        <path fill="#0d2430" d="M32-33L23-36 21-30 24-26 17-19 20-26 17-32 22-39Z"/>`)}
+      <path ${outline} fill="url(#brass)" fill-rule="evenodd" d="M-8-48A14 14 0 1 1 8-48L6-39H-6ZM-6-59A6 6 0 1 0 6-59A6 6 0 1 0-6-59Z"/>
+      ${gem(0,-30,1.22,light)}
+      <path ${outline} fill="url(#verdigris)" d="M-9 21L0 29 9 21 13 40 0 58-13 40Z"/>
+      <g transform="translate(0 43) rotate(${swing*12})">
+        <path stroke="#241425" stroke-width="10" d="M0-3V24"/>
+        <path stroke="#ffd578" stroke-width="5" d="M0-3V24"/>
+        <circle cy="16" r="12" ${outline} fill="url(#brass)"/>
+        <path fill="#ffe690" d="M-8 13Q-6 5 2 8L-4 11-6 16Z"/>
+      </g>
+    </g>
+    <g transform="translate(-57 ${20+lift}) rotate(${-9+swing*6})">
+      <path ${outline} fill="url(#verdigris)" d="M-14-15L0-23 17-6 15 8-16 8Z"/>
+      <path ${outline} fill="url(#brass)" d="M-5-33H5V32H-5Z"/>
+      <path ${outline} fill="url(#bronze)" d="M-20-39L-16-46H16L22-38V-20L16-14H-18L-23-22Z"/>
+      <path fill="url(#brass)" d="M-18-40H19V-23L14-18H-14L-18-23Z"/>
+      <path d="M-17-42H16L9-37H-14Z" fill="#fff2c0"/>
+      <path ${outline} fill="url(#verdigris)" d="M-9-46L0-52 9-46 8-22 0-15-8-22Z"/>
+      ${gem(0,-33,.76,light)}
+      <path ${outline} fill="url(#brass)" d="M-15-4Q-2-13 11-6L16 5 9 17-8 17-16 8Z"/>
+      <path fill="#3d2722" d="M-8-2L-4-3-3 13-7 11ZM1-4L5-4 6 12 2 13Z"/>
+      <path fill="#ffda85" d="M-11 0L10-4 8 0-10 3Z"/>
+      <path ${outline} fill="url(#verdigris)" d="M-6 24L7 24 6 32 0 38-6 32Z"/>
+    </g>
+    <g transform="translate(56 ${23-lift}) rotate(${9+swing*7})">
+      <ellipse ${outline} cy="21" rx="24" ry="11" fill="#301b23"/>
+      <circle ${outline} cy="26" r="8" fill="url(#inlay)"/>
+      <path ${outline} fill="url(#brass)" d="M-24 18Q-17 9-17-6Q-17-21 0-22Q17-21 17-6Q17 9 24 18Q0 26-24 18Z"/>
+      <path fill="#533329" d="M6-18Q13-15 14-5L19 14 7 15Z"/>
+      <path fill="#fff2a3" d="M-6-18L-3-19-6 10-12 12Z"/>
+      <path ${outline} fill="url(#verdigris)" d="M-15-16Q0-33 15-16L19-10 0-6-19-10Z"/>
+      <path fill="#503524" d="M-20 8Q0 16 20 8L22 13Q0 20-22 13Z"/>
+      ${gem(0,-5,.79,light)}
+    </g>`);
+  }
+
+  if (floor === 2) {
+    // Ice-white porcelain and fractured prismatic glass, no copper mask.
+    return icon(180, 180, `${inks}${radiance}
+    <defs>${linear("glace", ["#fff6ff", "#efdfff", "#baa7f4", "#604495"])}
+      ${linear("silk", ["#d2baff","#ae64f4","#783bbc","#4a1d87","#250e4f"])}
+      ${linear("ivory", ["#fffefd","#fbeaff","#efbade","#9661b1"])}
+      ${linear("prism", ["#fcfdff","#c3dffd","#eeffff","#be77fb","#881bd9","#413287"],true)}
+    </defs>${aura}
+    <g transform="rotate(${swing*4})">
+      <path ${outline} fill="url(#prism)" fill-rule="evenodd" d="M0-77L55-41 63 16 0 65-63 16-55-41ZM0-67L-47-36-53 10 0 51 53 10 47-36Z"/>
+      <path d="M0-71L-49-38-57 8M49-38L57 8" stroke="#fff9ff" stroke-width="2" fill="none"/>
+    </g>
+    ${mirror(`<g transform="rotate(${swing*4} 33 -2)">
+      <path ${outline} fill="url(#prism)" d="M26-21L47-65 53-44 72-57 64-24 83-32 70 0 45 26 28 12Z"/>
+      <path fill="#613cc0" d="M30-16L47-55 44-22 68-49 50-11 76-26 56 5 42 17Z"/>
+      <path fill="#f1ecff" d="M33-12L60-43 50-24ZM45-3L78-28 60-7Z"/>
+      <path fill="#89f4ff" d="M61-7L77-25 68-1 46 20Z"/>
+    </g>`)}
+    <g transform="translate(0 ${lift})">
+      <path ${outline} fill="url(#silk)" d="M-24 4Q-27 37-60 52L-46 56-52 66-33 63-30 74-14 67 0 81 14 67 30 74 33 63 52 66 46 56 60 52Q27 37 24 4Z"/>
+      ${mirror(`<path fill="#210e48" d="M9 7L22 17 30 38 46 53 30 49 33 57 21 50 20 63 0 74Z"/>
+        <path fill="url(#prism)" d="M0 67L16 24 20 43 38 57 22 54 26 66 16 57 0 79Z"/>
+        <path ${outline} fill="url(#glace)" d="M15-31Q44-27 37-1Q32 9 48 21L38 22 44 33 30 27 27 45 17 28 3 11Z"/>
+        <path fill="#562792" d="M27-22Q26 9 34 15L27 10 30 20 21 12Z"/>`)}
+      <path ${outline} fill="url(#silk)" d="M-31 14L-21-3H21L31 14 12 39 21 49 0 69-21 49-12 39Z"/>
+      ${mirror(`<path fill="url(#silver)" d="M0 27L23 10 16 25 6 31 14 35 0 46Z"/>
+        <path ${outline} fill="url(#silver)" d="M17 11L35 1 38 11 32 9 43 23 19 20Z"/>`)}
+      <g transform="translate(0 -10) scale(.88 .9)">${coronet}</g>
+      <path ${outline} fill="url(#ivory)" d="M-25-20Q-20-42 0-40Q20-42 25-20L22 3 13 14 0 21-13 14-22 3Z"/>
+      <path ${outline} fill="url(#silk)" d="M-30-12Q-29-41 0-42Q29-41 30-12L24 5 17-17 0-24-18-14-22 5Z"/>
+      ${mirror(`<path fill="#dfa8ff" d="M5-39Q26-33 26-18L17-30 9-28Z"/>
+        <path fill="#702575" d="M1-10L18-18 21-16 6-9Z"/>`)}
+      ${mirror(`<path fill="#40215b" d="M2-6L21-14 25-17 21-8 14 1 6 1Z"/>
+        <path fill="#8214ac" d="M5-4L17-9 12-2 7-1Z"/>
+        <path fill="#fff" d="M7-4L14-7 11-3Z"/>
+        <path fill="#9a50cd" d="M11 3L16 2 11 10Z"/>`)}
+      <path fill="#a72779" d="M-6 10L-2 8 0 9 2 8 6 10 0 13Z"/>
+      <path ${outline} fill="url(#silver)" d="M-28-35Q-15-21 0-24Q15-21 28-35L20-20 8-15 0-10-8-15-20-20Z"/>
+      ${gem(0,-25,1.18,"#bf43fe")}
+      <path ${outline} fill="url(#prism)" d="M-11 38L0 26 11 38 0 59Z"/>
+      <path d="M0 27L0 52 7 38Z" fill="#8639d8"/>
+      <path d="M0 34L4 39 0 47-4 39Z" fill="#fff"/>
+    </g>
+    ${mirror(`<g transform="translate(57 ${24-lift}) rotate(${10+swing*7})">
+      <path ${outline} fill="url(#glace)" d="M-24-9L-15 4 6 6 13 18-7 19-19 14-22 18-29 5Z"/>
+      <path ${outline} fill="url(#silver)" d="M0-22L15-12 21 7 11 19 5 16 2 30-4 33-8 16-15 14-19-4-13-15Z"/>
+      <path ${outline} fill="url(#hue)" d="M0-16L12-7 13 5 6 13-7 13-13 4-11-9Z"/>
+      <path d="M-10 1L4-12 10-7-6 9-10 7ZM0 11L12-2 11 4 5 11Z" fill="#ceefff"/>
+      <g fill="#fff" transform="translate(4 -5) scale(.76)">${spark}</g>
+      ${gem(-2,19,.64,"#cb5cff")}
+    </g>`)}`);
+  }
+
+  // A split, flame-lit crown and a massive axe leave a different negative
+  // space on each side of the ash king. The iron jaw frames the beard.
+  return icon(180, 180, `${inks}${radiance}
+  <defs>
+    ${linear("coalsteel", ["#a597ae","#645668","#332136","#201322","#532631"])}
+    ${linear("burn", ["#fffab8","#ffd349","#ff6a12","#db1e13","#621928"])}
+    ${linear("fur", ["#ffe0a8","#e98538","#b1431c","#611a23","#2b1026"])}
+  </defs>${aura}
+  <g transform="translate(0 ${lift})">
+    <path ${outline} fill="url(#scarlet)" d="M-29-21Q-53-12-45 24L-67 42-48 42-52 62-35 53-37 68-9 58 0 76 13 68 43 74 37 57 60 64 51 45 72 50 51 26Q59-28 29-21Z"/>
+    ${mirror(`<path fill="#43132c" d="M12 0L44 10 45 30 56 41 40 37 47 53 25 46 32 61 8 56Z"/>
+      <path fill="url(#burn)" d="M21 54L38 64 33 51 49 57 45 44 53 47 58 61 40 55 44 71Z"/>
+      <path ${outline} fill="url(#coalsteel)" d="M22-10L49-26 56-16 64-20 72-2 63 6 56 13 57 27 31 34 20 20Z"/>
+      <path fill="url(#burn)" d="M32-8L49-21 55-11 64-17 63-6 40-3Z"/>
+      <path fill="url(#brass)" d="M36 0L67-4 58 4 44 8Z"/>`)}
+    <path ${outline} fill="url(#fur)" d="M-35-13L-44 10-36 7-42 28-28 22-29 41-17 38-11 62 0 76 11 62 17 38 29 41 28 22 42 28 36 7 44 10 35-13Z"/>
+    <path ${outline} fill="#231426" d="M-32-18H32L28 9 13 24 0 31-13 24-28 9Z"/>
+    ${mirror(`<path fill="#57202c" d="M1 30L34 6 30 16 21 21 23 24 15 32 20 30 11 45 12 38 0 52Z"/>
+      <path fill="#ff9b32" d="M8 23L25 9 21 20 10 30ZM12 45L8 63 1 69 7 49Z"/>
+      <path fill="#ed4822" d="M29 20L20 33 27 30 29 37 30 24Z"/>`)}
+    <g transform="translate(0 3) scale(.95)">${coronet}</g>
+    ${mirror(`<ellipse cx="15" cy="0" rx="18" ry="15" fill="url(#fire)"/>
+      <path fill="#ff9428" d="M5-4L25-8 20 4 11 5Z"/>
+      <path fill="#fffebd" d="M7-3L23-5 16 2 11 1Z"/>
+      <path fill="url(#inlay)" d="M30-49L27-17 15-11 3-9 9-14 22-20Z"/>
+      <path fill="#701d16" d="M8-26L13-43 20-36 15-37Z"/>
+      <path fill="url(#burn)" d="M3 8L10 9 21 3 19 10 6 18Z"/>`)}
+    <path ${outline} fill="url(#inlay)" d="M-6-8L0-14 6-8 3 7 0 10-3 7Z"/>
+    <path ${outline} fill="url(#coalsteel)" d="M-21 20L-6 14 0 18 6 14 21 20 8 22 0 36-8 22Z"/>
+    <path fill="#ea4816" d="M-6 21L0 25 6 21 0 32Z"/>
+    <path ${outline} fill="url(#brass)" d="M-13 45L0 51 13 45 10 56 0 62-10 56Z"/>
+    ${gem(0,49,.66,"#ff4422")}
   </g>
-  <g transform="translate(0 ${sway})">
-  <path ${outline} fill="url(#hue)" d="M-38-9Q-50 20-63 53L-38 39-43 65-21 58-14 68 0 79 14 68 21 58 43 65 38 39 63 53Q50 20 38-9Z"/>
-  ${mirror(`<path d="M7 51l33-38-10 42-8-22-8 27L0 69Z" fill="#140f24"/>
-    <path fill="url(#gilt)" d="M35 30L24 61 31 53 38 63 39 51 53 56Z"/>`)}
-  <path ${outline} fill="url(#enamel)" d="M-39-14Q0-62 39-14L30 11 16 30 0 39-16 30-30 11Z"/>
-  <path fill="url(#coal)" stroke="#070819" stroke-width="3" d="M-33-13L-23 13 0 28 23 13 33-13 0-9Z"/>
-  <g transform="translate(0 -6) scale(1.8 1.55)">${eyes}</g>
-  <path fill="url(#gilt)" d="M-22-13L0-21 22-13 6-9 0 16-6-9Z"/>
-  <path fill="#ca9860" d="M-14 9L0 18 14 9 10 25 0 33-10 25Z"/>
-  <path fill="#1b1125" d="M-8 16V23L-4 27V18ZM8 16V23L4 27V18ZM-2 20v9L0 31 2 29V20Z"/>
-  ${regalia[floor - 1]}${gem(0,-21,1.45,jewel)}
-  <circle cy="48" r="20" fill="url(#halo)"/>${gem(0,48,1.22,jewel)}
+  <g transform="translate(-56 ${14+swing*6}) rotate(${-6+lift})">
+    <path ${outline} fill="url(#brass)" d="M-6-32H6V48L0 54-6 48Z"/>
+    <path ${outline} fill="url(#coalsteel)" d="M-21-50Q-9-39 12-40L22-31 17-16 2-15Q-14-14-22-4Q-30-24-21-50Z"/>
+    <path fill="url(#burn)" d="M-21-45L-13-37-17-24-11-25-14-14-22-10Q-27-28-21-45Z"/>
+    <path fill="#866674" d="M-10-36L12-37 18-31 8-30-6-29Z"/>
+    <path ${outline} fill="url(#inlay)" d="M-7-39L0-47 8-39 6-16 0-11-7-17Z"/>
+    ${gem(0,-30,.78,"#e33316")}
+    <path ${outline} fill="url(#brass)" d="M-13 4L8 1 22 6 18 21 4 25-14 21-17 13Z"/>
+    <path fill="#461923" d="M-9 7L-6 7-6 19-9 18ZM-2 6L2 6 2 21-2 20ZM6 5L10 5 10 18 6 21Z"/>
+    <path fill="#ffd881" d="M-10 5L11 3 8 8-12 9Z"/>
   </g>
-  ${mirror(`<g transform="translate(54 ${23 - sway}) rotate(-14)">
-    <path ${outline} d="M-20-7Q0-29 19-11L23 4 19 19 5 15-17 23-23 8Z" fill="url(#hue)"/>
-    <path ${outline} fill="url(#gilt)" d="M-23-2Q-12-21 0-23L18-12 23 1 0-6Z"/>
-    <path ${outline} fill="url(#bone)" d="M-17 7L-12 28-5 11-1 31 5 11 11 26 15 5Z"/>
-    ${gem(0,-3,.95,jewel)}
-  </g>`)}
-  `);
+  <g transform="translate(53 ${27-swing*5}) rotate(${lift*2})">
+    <path ${outline} fill="url(#coalsteel)" d="M-25 1L-17-14 0-20 21-13 25 6 16 17 4 25-13 21Z"/>
+    <path fill="url(#inlay)" d="M-17-11L1-17 18-11 20-4 0-7-18-3Z"/>
+    <path ${outline} fill="url(#brass)" d="M-19 1L-7-2 1-5 17 0 19 13 11 22-10 22-19 14Z"/>
+    <path fill="#592329" d="M-10 3L-6 2-7 20-10 18ZM2 2L7 3 6 18 2 20Z"/>
+    <path fill="#ffe588" d="M-16 3L1-1 14 3 10 6-12 8Z"/>
+    <path ${outline} fill="url(#burn)" d="M-18-12Q-27-23-17-34L-14-25-7-29-11-42 0-52 5-36 12-42 12-30 18-35Q24-14 10-13L0-9Z"/>
+    <path fill="#fff99a" d="M-7-15L-13-25-5-21 0-36 4-25 12-31 8-18 0-14Z"/>
+  </g>`);
 }
 
 /** Composable equipment layers share the actor's pivot. No variants for all

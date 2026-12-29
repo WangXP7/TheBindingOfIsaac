@@ -27,3 +27,18 @@ test("Four heroes provide independent spell sets",()=>{
   assert.equal(deck.length,12);
   assert.deepEqual(new Set(deck),new Set(Object.keys(spells)));
 });
+test("All 48 chapters have distinct openings and endings",async()=>{
+  const book=await build({entryPoints:["app/game/chronicle.ts"],bundle:true,write:false,format:"esm"});
+  const {chapterLines}=await import("data:text/javascript;base64,"+Buffer.from(book.outputFiles[0].contents).toString("base64"));
+  const prose=new Set();
+  for(let c=0;c<CHAPTERS;c++){
+    const pair=chapterLines(stationAt(c*STATIONS));
+    assert.equal(pair.length,2);
+    for(const line of pair){
+      assert.ok(line.length>8 && line.length<=48,line);
+      assert.ok(!prose.has(line));
+      prose.add(line);
+    }
+  }
+  assert.equal(prose.size,96);
+});

@@ -6,9 +6,14 @@ import {
   CHAPTERS, getDaily, goals, objectives, regions, routes, rules, stationAt, STATIONS, titanNames, TOTAL,
   type Expedition, type ExpeditionKind, type Objective, type Station,
 } from "./campaign";
+import { chapterLines } from "./chronicle";
+import { dataImage } from "./art/vector";
+import { province } from "./art/provinces";
+import { sigils } from "./sigils";
 import { asset, FLOORS } from "./content";
 import { readProfile, type Profile } from "./profile";
 
+const provinceMarks = regions.map((_,i)=>dataImage(province(i)));
 const modes = [
   ["story", "长夜远征", "远征", "M6 27L5 3M5 6Q11 1 16 5T27 5L24 11 27 17Q21 20 16 17T5 17M15 10L18 12 15 14 12 12Z"],
   ["trial", "十二试炼", "试炼", "M5 26L24 5 28 4 27 9 7 27M4 17L12 25M5 5L10 6 16 13M20 17L27 26 24 27 17 20M17 25L25 17"],
@@ -16,20 +21,6 @@ const modes = [
   ["endless", "无尽深渊", "无尽", "M15 15C11 10 1 5 2 16S12 21 15 16C22 5 29 8 28 15S22 26 15 15ZM10 5L15 2 20 5M10 26L15 29 20 26"],
   ["classic", "经典三层", "经典", "M2 20L15 27 28 20M2 14L15 21 28 14M2 8L15 15 28 8 15 2Z"],
 ] as const;
-const sigils:Record<Objective,string> = {
-  purge:"M6 25L22 4 28 2 26 9 8 26M4 16L14 26M3 24L7 28M4 7L8 3M10 9L15 4M22 21L27 16",
-  beacon:"M7 10L10 6H20L23 10 20 22H10ZM6 11H24M4 25H26M11 6Q15 -3 19 6M15 13Q8 20 15 20T15 13M1 13L4 14M29 13L26 14",
-  runes:"M5 15L15 5 25 15 15 25ZM2 12H8V18H2ZM12 2H18V8H12ZM22 12H28V18H22ZM12 22H18V28H12Z",
-  capture:"M15 1L25 18H5ZM15 29L25 12H5ZM4 10Q1 15 4 20M26 10Q29 15 26 20M12 15H18",
-  courier:"M3 15L8 22H22L27 15 20 18 15 16 10 18ZM10 26H20M15 2L17 7 21 9 17 11 15 16 13 11 9 9 13 7Z",
-  hunt:"M25 15A10 10 0 1 1 5 15A10 10 0 1 1 25 15M15 1V9M15 21V29M1 15H9M21 15H29M15 12L18 15 15 18 12 15Z",
-  escort:"M2 20H28L23 25Q15 29 6 25ZM16 20V2Q24 8 24 16Q19 14 16 16M12 5L4 16Q9 15 12 17Z",
-  dodge:"M4 10L11 3M3 18L18 3M4 26L12 18M18 27L27 18M15 12L23 5 29 4 26 11 19 18 14 19Z",
-  siege:"M4 2L10 7M12 9L20 18 16 22 8 13ZM3 28H27M7 24L12 20M21 26L25 20M19 4L17 9M28 8L23 12M27 16H23",
-  harvest:"M14 27C3 24 3 16 11 9L13 16Q20 11 16 2C27 9 29 23 14 27ZM14 26Q10 23 17 18Q22 25 14 26M3 4L6 7M25 3L23 6",
-  eclipse:"M19 3A12 12 0 1 0 27 21A13 13 0 0 1 19 3ZM22 5L24 10 29 12 24 14 22 19 20 14 15 12 20 10Z",
-  duel:"M2 7L10 13 15 3 20 13 28 7 24 22H6ZM7 26H23M15 14L18 17 15 20 12 17Z",
-};
 const hues = ["#87e3f5","#96deb3","#dcb5ff","#ffac68"];
 const seas = ["#0b4556","#164b44","#3b315d","#552a32"];
 const positions = [
@@ -339,7 +330,7 @@ export function Journey({initial,select,close}:{
   });
   const intro=kind==="classic"?"每次下潜，回廊都会悄悄改变。":
     kind==="endless"?"潮水抹去来路。下一座岛，比记忆中更深。":
-    location[kind==="story" && ports.every(p=>p.done)?2:1];
+    kind==="story"?chapterLines(s)[ports.every(p=>p.done)?1:0]:location[1];
   const title=kind==="classic"?"沉月圣堂":kind==="endless"?"无尽深渊":location[0];
   return <dialog ref={ref} data-testid="journey" className="journey" aria-label="远征航图"
     style={{"--voy-hue":hues[scene],"--voy-ground":`url("${asset("/scenes/"+location[3]+".webp")}")`} as CSSProperties}
@@ -378,7 +369,7 @@ export function Journey({initial,select,close}:{
                   </optgroup>)}
                 </select>
               </label>}
-              <h2>{title}</h2>
+              <h2>{mapped&&<i aria-hidden="true" className="island-crest" style={{backgroundImage:`url("${provinceMarks[s.region]}")`}}/>}{title}</h2>
             </div>
             {kind==="story" && <button type="button" className="voy-next" aria-label="下一章" disabled={chapter===CHAPTERS-1} onClick={()=>browse(chapter+1)}><Icon name="arrow"/></button>}
           </div>

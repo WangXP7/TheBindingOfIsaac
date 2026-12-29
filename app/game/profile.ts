@@ -114,52 +114,71 @@ function decode(value: unknown): Profile {
   };
 }
 
-// Keep a serialized copy so consumers never mutate the same object. A denied
-// (or full) store falls back to this tab instead of losing progress mid-run.
-let ephemeral: string | undefined;
+// Journal operations, not a stale replacement profile. When storage recovers
+// another tab may have completed a different station, or earned the same star.
+type Change = (p:Profile) => Profile;
+const unpersisted: Change[] = [];
+let lastRead: string | null = null;
+let inMemory: string | null = null;
 function parse(serialized: string | null) {
   if (!serialized) return decode(null);
   try { return decode(JSON.parse(serialized)); }
   catch { return decode(null); }
 }
 
-export function readProfile(): Profile {
-  if (typeof window === "undefined") return decode(null);
-  if (ephemeral === undefined) {
-    try { return parse(window.localStorage.getItem(STORAGE)); }
-    catch { ephemeral = ""; }
+function currentProfile() {
+  let readable = false;
+  if (typeof window !== "undefined") {
+    try {
+      const data = window.localStorage.getItem(STORAGE);
+      if (data !== lastRead) {
+        lastRead = data;
+        inMemory = unpersisted.length
+          ? JSON.stringify(unpersisted.reduce((p, apply) => apply(p), parse(data)))
+          : data;
+      }
+      readable = true;
+    } catch { /* Keep the most recently read profile during a temporary denial. */ }
   }
-  return { ...parse(ephemeral), sessionOnly: true };
+  return { profile: parse(inMemory), readable };
 }
 
-function persist(candidate: Profile) {
-  const profile = decode(candidate);
-  const data = JSON.stringify(profile);
+export function readProfile(): Profile {
+  if (typeof window === "undefined") return decode(null);
+  const {profile, readable} = currentProfile();
+  profile.sessionOnly = !readable || unpersisted.length > 0;
+  return profile;
+}
+
+function persist(change: Change): Profile {
+  const current = currentProfile();
+  const profile = decode(change(current.profile));
   if (typeof window === "undefined") return profile;
-  if (ephemeral !== undefined) {
-    ephemeral = data;
-    return { ...profile, sessionOnly: true };
+  inMemory = JSON.stringify(profile);
+  if (current.readable) {
+    try {
+      window.localStorage.setItem(STORAGE, inMemory);
+      lastRead = inMemory;
+      unpersisted.length = 0;
+      return profile;
+    } catch { /* Retry the journal on the next save. */ }
   }
-  try {
-    window.localStorage.setItem(STORAGE, data);
-  } catch {
-    ephemeral = data;
-    profile.sessionOnly = true;
-  }
+  unpersisted.push(change);
+  profile.sessionOnly = true;
   return profile;
 }
 
 export function lightStar(id: TalentId): Profile {
-  const p = readProfile();
   const requires = prerequisite(id);
-  if (!ids.includes(id) || p.talents.includes(id) || (requires && !p.talents.includes(requires)) ||
-      nextCost(p.talents.length) > p.stars) return p;
-  p.talents.push(id);
-  return persist(p);
+  return persist(p => {
+    if (ids.includes(id) && !p.talents.includes(id) && (!requires || p.talents.includes(requires)) &&
+        nextCost(p.talents.length) <= p.stars) p.talents.push(id);
+    return decode(p);
+  });
 }
 
 export function resetStars(): Profile {
-  return persist({ ...readProfile(), talents: [] });
+  return persist(p => decode({ ...p, talents: [] }));
 }
 
 export function bonuses(): Record<TalentId, number> {
@@ -180,7 +199,12 @@ function credit(log: BattleLog, stats: RunStats, won: boolean, casts: number) {
 }
 
 export function recordStation(config: Expedition, stats: RunStats, won: boolean, casts: number): Profile {
-  const p = readProfile();
+  const plan = { ...config, day: config.day ?? getDaily() };
+  const run = { ...stats };
+  return persist(p => applyResult(p, plan, run, won, casts));
+}
+
+function applyResult(p: Profile, config: Expedition, stats: RunStats, won: boolean, casts: number): Profile {
   const previous = receipts(p);
   const stage = count(config.stage);
   credit(p, stats, won, casts);
@@ -212,7 +236,7 @@ export function recordStation(config: Expedition, stats: RunStats, won: boolean,
   // An older save may have earned stars not itemised in its station ledger.
   next.lastReward = receipts(next) - previous;
   next.earned = p.earned + next.lastReward;
-  return persist(next);
+  return decode(next);
 }
 
 export function honors(p: Profile) {

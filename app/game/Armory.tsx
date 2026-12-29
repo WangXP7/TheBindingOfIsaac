@@ -215,7 +215,9 @@ export function Armory({ initial, close, depart }: {
           {levels.map(([value,label]) =>
             <button type="button" key={value} data-testid={"level-"+value}
               title={value==="relaxed"?"生命 +4，敌人耐久降低 26%":value==="heroic"?"敌人耐久提高 33%":"原始难度"}
-              aria-pressed={level===value} onClick={()=>setLevel(value)}>{label}</button>)}
+              aria-pressed={level===value} onClick={()=>setLevel(value)}>{label}
+              <small aria-hidden="true">{value==="relaxed"?"生命 +4":value==="heroic"?"敌血 +33%":"原始强度"}</small>
+            </button>)}
         </div>
         <button type="button" role="switch" aria-checked={aim} data-testid="auto-aim" onClick={() => setAim(!aim)}>
           <span aria-hidden="true"/>辅助瞄准

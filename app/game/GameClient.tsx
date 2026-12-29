@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GameBridge, initialSnapshot } from "./bridge";
-import { TOTAL, getDaily, standard, type Expedition } from "./campaign";
+import { TOTAL, getDaily, regions, standard, type Expedition } from "./campaign";
 import { Draft, Mooring, Pack } from "./Draft";
-import { checkpoint, discard, finishTicket, isVoyage, readTicket, storeTicket, type Ticket } from "./voyage";
+import { checkpoint, discard, finishTicket, isVoyage, readTicket, storeTicket, type SaveStatus, type Ticket } from "./voyage";
 import { Journey } from "./Journey";
 import { readKit, saveKit } from "./kit";
 import { readProfile, recordStation } from "./profile";
 import { Armory } from "./Armory";
 import { Observatory } from "./Observatory";
 import { TouchControls } from "./Controls";
+import { Surround } from "./Ornaments";
 import { Hud } from "./Hud";
 import { Primary } from "./Icons";
 import { Collection, Dialog, Guide, Panorama, Pause, Result, Settings, Title, type Panel } from "./Menu";
@@ -39,7 +40,12 @@ export default function GameClient() {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [prefs, setPrefs] = useState(defaults);
   const [panel, setPanel] = useState<Panel>(null);
+  // Keep the last result independent from a draft preview for the other mode.
   const [ticket, setTicket] = useState<Ticket>();
+  const [preview, setPreview] = useState<Ticket>();
+  const active = useRef<Ticket|null>(null);
+  const replacement = useRef<Ticket|null>(null);
+  const [temporary, setTemporary] = useState(false);
   const [plan, setPlan] = useState<Expedition>(standard);
   const [full, setFull] = useState(false);
   const [canFull, setCanFull] = useState(false);
@@ -74,13 +80,17 @@ export default function GameClient() {
       setSnapshot(next);
       sound.sync(next);
       if ((next.phase === "won" || next.phase === "dead") && lastPhase !== next.phase) {
-        recordStation(next.config,next.run,next.phase==="won",next.magic.casts);
+        const profile=recordStation(next.config,next.run,next.phase==="won",next.magic.casts);
         if(isVoyage(next.config.kind)){
           const earned=finishTicket(next);
-          if(earned) storeTicket(earned);
-          else if(next.config.kind==="endless"||next.phase==="won")discard(next.config.kind);
+          const expected=active.current?.plan.kind===next.config.kind?active.current:null;
+          const reset=!earned && (next.config.kind==="endless"||next.phase==="won");
+          const status:SaveStatus|undefined=earned?storeTicket(earned,expected):reset?discard(next.config.kind,expected):undefined;
+          if(status==="conflict")setPanel("conflict");
+          else if(status)active.current=earned??null;
           setTicket(earned);
-        }
+          setTemporary(prev=>profile.sessionOnly || (status?status==="memory":prev));
+        }else setTemporary(profile.sessionOnly);
       }
       if (next.config.kind==="classic" && next.phase === "won" && lastPhase !== "won") {
         const time = next.run.elapsedMs;
@@ -160,26 +170,31 @@ export default function GameClient() {
     if(finished) setPlan({...snapshot.config, stage:snapshot.config.kind==="story"?readProfile().nextStage:snapshot.config.stage});
     setPanel("journey");
   };
-  const begin = (seed?: string, config:Expedition = title ? standard : snapshot.config) => {
+  const begin = (seed?: string, config:Expedition = title ? standard : snapshot.config, expected:Ticket|null=active.current) => {
+    if(isVoyage(config.kind)){
+      const next=checkpoint(config);
+      const status=storeTicket(next,expected);
+      if(status==="conflict"){setPanel("conflict");return;}
+      setTemporary(status==="memory"||readProfile().sessionOnly);
+      active.current=next;
+    }else active.current=null;
+    setTicket(undefined);
     close();
     audio.current?.unlock();
-    if(isVoyage(config.kind))storeTicket(checkpoint(config));
     const actual=seed??(config.kind==="daily"?"STAR-"+(config.day??getDaily()):undefined);
     bridge.command({ type: "restart", seed:actual, config });
   };
   const resume = (t:Ticket) => {
-    setTicket(t);
-    setPlan(t.plan);
-    if(t.offer)setPanel("draft");
-    else begin(undefined,t.plan);
+    if(t.offer){setPreview(t);setPanel("draft");}
+    else begin(undefined,t.plan,t);
   };
-  const depart = (config:Expedition) => {
-    saveKit(config);setPlan(config);begin(undefined,config);
+  const depart = (config:Expedition, expected:Ticket|null=null) => {
+    saveKit(config);setPlan(config);begin(undefined,config,expected);
   };
   const home = () => {
     if(snapshot.config.kind==="story")setPlan({...snapshot.config,stage:readProfile().nextStage});
     close();
-    bridge.command({ type: "return-title" });
+    if(!title)bridge.command({ type: "return-title" });
   };
 
   useEffect(() => {
@@ -219,6 +234,7 @@ export default function GameClient() {
     }}>
     <Panorama calm={prefs.calm || !title} />
     <div className="arena" aria-hidden={title}>
+      {!title && <Surround scene={snapshot.station?regions[snapshot.station.region][3]:["tidehall","amethyst","crucible"][snapshot.floor-1]}/>}
       <div className="game-stage" data-testid="game-canvas" ref={stage} />
       {!title && <Hud snapshot={snapshot} cast={slot=>bridge.command({type:"cast",slot})} onPause={pause} onBook={() => open(snapshot.station?"pack":"collection")} onMute={toggleMute} muted={prefs.muted}/>}
     </div>
@@ -226,13 +242,18 @@ export default function GameClient() {
     {title && <Title begin={() => begin()} open={open} ready={snapshot.ready} error={failure}
       muted={prefs.muted} toggleMute={toggleMute} full={full} toggleFull={toggleFull} canFull={canFull}/>}
     {panel==="pack"?<Pack config={snapshot.config} close={close}/> :
-      panel==="draft" && ticket?<Draft ticket={ticket} continueRun={next=>begin(undefined,next)} close={close}/> :
+      panel==="draft" && preview?<Draft ticket={preview} continueRun={next=>begin(undefined,next,preview)} close={close}/> :
+      panel==="conflict"?<Dialog name="这份旅途已有新进度" testId="save-conflict">
+        <p className="confirm">其他页面已更改了断点。为保留新进度，本页没有覆盖它。请从标题页读取最新旅途。</p>
+        <Primary testId="conflict-home" onClick={home}>返回标题</Primary>
+      </Dialog> :
       panel==="berth"||panel==="replace"?<Mooring close={panel==="replace"?()=>setPanel("armory"):close} load={resume}
-        fresh={panel==="replace"?()=>depart(plan):undefined}/> :
+        fresh={panel==="replace"?()=>depart(plan,replacement.current):undefined}/> :
       panel === "journey" ? <Journey initial={plan} select={prepare} close={close}/> :
       panel === "armory" ? <Armory initial={plan} close={()=>setPanel("journey")} depart={config=>{
         if(config.kind==="daily"&&config.day!==getDaily()){setPanel("journey");return;}
-        if(isVoyage(config.kind) && readTicket(config.kind)) {setPlan(config);setPanel("replace");return;}
+        const previous=isVoyage(config.kind)?readTicket(config.kind):undefined;
+        if(previous){replacement.current=previous;setPlan(config);setPanel("replace");return;}
         depart(config);
       }}/> :
       panel === "observatory" ? <Observatory close={close}/> :
@@ -241,11 +262,13 @@ export default function GameClient() {
       panel === "collection" ? <Collection inventory={title ? [] : snapshot.inventory} close={close}/> :
       panel === "abandon" ? <Dialog name="结束本次旅程？" close={close}>
         <p className="confirm">{isVoyage(snapshot.config.kind)?"将保留本站开局的生命与祝福。":"返回标题后，本局进度将丢失。"}</p>
+        {temporary&&<p role="alert" className="storage-warning">存储空间不足或不可用，部分进度只在本页有效。请勿刷新。</p>}
         <Primary onClick={close}>保留进度</Primary>
         <button className="abandon" type="button" onClick={home}>确认返回标题</button>
       </Dialog> :
       phase === "paused" ? <Pause snapshot={snapshot} resume={pause} open={open}/> :
-      finished ? <Result onward={()=>ticket&&resume(ticket)} snapshot={snapshot} restart={seed=>begin(seed,snapshot.config.kind==="endless"?{...snapshot.config,stage:0,cargo:undefined}:snapshot.config)} home={home} chart={chart} best={best}/> : null}
+      finished ? <Result temporary={temporary} onward={()=>ticket&&resume(ticket)} snapshot={snapshot} restart={seed=>begin(seed,snapshot.config.kind==="endless"?{...snapshot.config,stage:0,cargo:undefined}:snapshot.config)} home={home} chart={chart} best={best}/> : null}
+    {title&&temporary&&!panel&&<p className="storage-warning title-storage" role="status">存储空间不足或不可用，部分进度仅本页有效。</p>}
     {audioError && !prefs.muted && <button className="audio-error" type="button" onClick={() => {
       setAudioError(false);
       audio.current?.retry();

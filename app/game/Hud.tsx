@@ -1,5 +1,6 @@
 import type { GameSnapshot, MapRoomSnapshot } from "./types";
 import { FLOORS, ITEMS, formatTime } from "./content";
+import { Rosette, Filigree, Commission } from "./Ornaments";
 import { countBlessings } from "./voyage";
 import { dataImage } from "./art/vector";
 import { relic } from "./art/relics";
@@ -64,17 +65,20 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
   const {station,mission:m}=s;
   const mode=kind==="story"?stageName(stage):kind==="trial"?"试炼":kind==="daily"?"星契":kind==="endless"?"深渊 "+(stage+1):"";
   const status=m && (m.remaining>0?formatTime(Math.ceil(m.remaining/1000)*1000):station?.goal==="escort"?m.progress+"%":m.progress+" / "+m.total);
+  const ratio=m?Math.min(100,100*m.progress/Math.max(1,m.total)):0;
   const floor = FLOORS[s.floor - 1];
   const boss = s.room.kind === "boss" && s.room.status === "active";
   const gear = Array.from(new Set(s.inventory.map(i => i.id)));
   return <div className="hud">
     <header className="floor" data-testid="hud-floor">
+      <Filigree/>
       <span>{mode||"第 "+floor.numeral+" 层"}</span>
       <strong>{m?m.title:s.floorName}</strong>
       <span className="room-name">{m?s.floorName:s.room.title}</span>
+      <Filigree/>
     </header>
     <section className="vitals">
-      <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}/>
+      <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}><Rosette/></div>
       <div className={s.stats.maxHealth>10?"hearts long-hearts":"hearts"} data-testid="hud-health" role="meter" aria-valuemin={0} aria-valuemax={s.stats.maxHealth} aria-valuenow={s.health} aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
         {Array.from({ length: Math.ceil(s.stats.maxHealth / 2) }, (_, i) =>
           <Heart key={i} amount={s.health - i * 2} />)}
@@ -84,8 +88,9 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
     </section>
     <section className="navigation">
       {m&&station?<div className="contract" data-testid="objective">
+        <Commission goal={station.goal} ratio={ratio}/>
         <strong>{status}</strong>
-        <div className="progress"><i style={{width:Math.min(100,100*m.progress/m.total)+"%"}}/></div>
+        <div className="progress"><i style={{width:ratio+"%"}}/></div>
         <span>{rules[station.hazard][0]}{station.secondary && " · "+rules[station.secondary][0]}</span>
       </div>:<>
       <MapView rooms={s.dungeon.rooms} />

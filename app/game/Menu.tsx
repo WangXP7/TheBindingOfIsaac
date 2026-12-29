@@ -1,16 +1,17 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Corners, Primary, Rule } from "./Icons";
 import { asset, ITEMS, formatTime } from "./content";
 import { epilogue } from "./art/epilogue";
 import { dataImage } from "./art/vector";
-import { TOTAL, objectives, rules, regions, type Expedition, type Station } from "./campaign";
+import { chapterLines } from "./chronicle";
+import { TOTAL, objectives, rules, regions, stationAt, type Expedition, type Station } from "./campaign";
 import { crossesChapter, hasNext, readTicket } from "./voyage";
 import { readProfile } from "./profile";
 import { Attributes, IconButton, MapView, relics } from "./Hud";
 import type { Preferences } from "./sound";
 import type { GameSnapshot } from "./types";
 
-export type Panel = "draft" | "berth" | "replace" | "pack" | "journey" | "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
+export type Panel = "conflict" | "draft" | "berth" | "replace" | "pack" | "journey" | "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
 const dawn = dataImage(epilogue(true), 2);
 const dusk = dataImage(epilogue(false), 2);
 
@@ -148,15 +149,32 @@ export function Collection({ inventory, close }: {inventory: GameSnapshot["inven
 }
 
 export function Guide({ close }: {close: () => void}) {
+  const [page, show]=useState(0);
   return <Dialog name="操作指南" close={close}>
+    <div className="guide-pages" role="group" aria-label="指南章节">
+      {["战斗","远征","经典","存档"].map((name,i)=>
+        <button key={name} type="button" aria-pressed={page===i} data-testid={"guide-"+i} onClick={()=>show(i)}>{name}</button>)}
+    </div>
     <div className="guide">
-      <div><kbd>W A S D</kbd> 移动 <kbd>← ↑ ↓ →</kbd> 按住射击</div>
-      <div><kbd>Q E 空格</kbd> 释放法术，未瞄准时自动锁敌。</div>
-      <div><kbd>Esc</kbd> 暂停 <kbd>M</kbd> 静音 <kbd>F</kbd> 全屏</div>
-      <p>触屏时，用左侧摇杆移动，右侧按住射击，滑动可以变向。</p>
-      <p><Icon name="guide"/> 清除房间内所有敌人，沿发光的箭头前进。红色标记出现时，向侧面闪避。</p>
-      <p><Icon name="treasure"/> 地图上的三角是你，菱形是未取的遗物。靠近祭台即可拾取。</p>
-      <p><Icon name="boss"/> 王冠标记守卫所在。击败守卫与召唤物，走入传送阵，穿过三层圣堂。</p>
+      {page===0?<>
+        <div><kbd>W A S D</kbd> 移动 <kbd>← ↑ ↓ →</kbd> 按住射击</div>
+        <div><kbd>Q E 空格</kbd> 或 <kbd>1 2 3</kbd> 释放法术</div>
+        <div><kbd>Esc</kbd> 暂停 <kbd>M</kbd> 静音 <kbd>F</kbd> 全屏</div>
+        <p><b>触屏</b> 左侧摇杆移动，右侧按住射击，滑动转向。点法术图标即可施放，数字是冷却秒数。</p>
+        <p><b>初次上阵</b> 在整备页选休闲并勾选辅助瞄准，松开射击键会自动攻击。看到红色预警请侧移。</p>
+      </>:page===1?<>
+        <p><b>长夜远征</b> 从航图挑选下一站，每章有十二种任务。护送时留在灵舟旁，点灯时按顺序踩亮符文。暂停可查看任务与机关。</p>
+        <p><b>三选一</b> 过站后挑祝福或升法术，行囊里可以查看效果。进入下一章时恢复生命，临时强化清零。首胜星辉可在观星台点亮天赋。</p>
+        <p><b>其他航路</b> 十二试炼可任选任务。每日星契按 UTC 换题。无尽深渊能一路保留强化，战败后重来。</p>
+      </>:page===2?<>
+        <p><Icon name="guide"/> 清除房间内所有敌人，沿发光的箭头前进。穿过已探索的门可以返回上一间。</p>
+        <p><Icon name="treasure"/> 地图三角是你，菱形是未取的遗物。靠近祭台拾取，装备会改变造型和攻击方式。</p>
+        <p><Icon name="boss"/> 王冠标记守卫所在。清除守卫和召唤物，走入中央传送阵。穿过三层圣堂即通关。</p>
+      </>:<>
+        <p><b>继续旅途</b> 远征与无尽各有一个断点，记录本站开局的生命与行囊。途中离开，下次从本站开头重试；未领取的祝福也会保留。</p>
+        <p><b>临时挑战</b> 经典、试炼与每日星契不保存战斗进度，也不替换远征和无尽的断点。</p>
+        <p><b>仅限本机</b> 记录保存在当前浏览器。请勿清除站点数据，隐私窗口关闭后可能无法恢复；离线版和网页版不共用存档。</p>
+      </>}
     </div>
     <Primary onClick={close}>明白了</Primary>
   </Dialog>;
@@ -189,7 +207,8 @@ export function Pause({ snapshot, resume, open }: {
   </Dialog>;
 }
 
-export function Result({ snapshot: s, restart, home, chart, onward, best }: {
+export function Result({ snapshot: s, restart, home, chart, onward, best, temporary }: {
+  temporary: boolean;
   snapshot: GameSnapshot; restart: (seed?: string, config?:Expedition) => void; chart:()=>void; onward:()=>void; home: () => void; best: number;
 }) {
   const won = s.phase === "won";
@@ -197,17 +216,23 @@ export function Result({ snapshot: s, restart, home, chart, onward, best }: {
   const canContinue=won&&hasNext(s.config);
   const chapter=won && crossesChapter(s.config);
   const finale=chapter && s.config.stage===TOTAL-1;
+  const island=chapter&&!finale?stationAt(s.config.stage+1):undefined;
   const label = finale?"黎明归来":chapter?"航路开辟":s.mission?.outcome==="lost" ? s.mission.detail : won && s.mission ? "委托达成" : won ? "长夜破晓" : "提灯熄灭";
   return <Dialog name={label} testId={won ? "win-overlay" : "death-overlay"} crest={won ? dawn : dusk}>
     <div data-testid="run-stats" className={won ? "result win" : "result"}>
       <p>{s.station?s.station.title:won ? "三层守卫尽数倒下，沉城重见月光。" : `第 ${s.floor} 层　·　${s.floorName}`}</p>
-      {chapter&&s.station&&<p className="chapter-end">{regions[s.station.region][2]}</p>}
+      {chapter&&s.station&&<p className="chapter-end">{chapterLines(s.station)[1]}</p>}
+      {island&&<p className="next-isle">
+        <b>下一章　{regions[island.region][0]}</b>
+        {chapterLines(island)[0]}
+      </p>}
       <dl>{[
         ["历时", formatTime(s.run.elapsedMs)], [s.station?"施法":"清房", s.station?s.magic.casts:s.run.roomsCleared], ["击败", s.run.kills],
         ["守卫", s.run.bossesDefeated], [s.station?"生命":"遗物", s.station?s.health:s.run.itemsCollected], ["受伤", s.run.damageTaken],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       {!s.station && best > 0 && <p className="record">最快通关　{formatTime(best)}</p>}
       {won&&reward>0&&<p className="record">首胜 · 获得 {reward} 星辉</p>}
+      {temporary&&<p className="storage-warning" role="alert">存储空间不足或不可用，部分进度仅本页有效。请勿刷新。</p>}
       <p className="seed">{s.seed}</p>
     </div>
     {canContinue?<Primary testId="continue" onClick={onward}>{chapter?"前往下一章":"挑选祝福"}</Primary>:

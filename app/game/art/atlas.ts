@@ -1,5 +1,6 @@
 import { heroSprite } from "./heroes";
-import { heroIds } from "../campaign";
+import { province } from "./provinces";
+import { heroIds, regions } from "../campaign";
 import { reliquary } from "./reliquary";
 import { atmosphere } from "./atmosphere";
 import { bestiary } from "./bestiary";
@@ -18,6 +19,7 @@ export const DENSITY = 2;
 export function illustrations(): Record<string, Illustration> {
   const art: Record<string, Illustration> = { ...fx, ...spellTextures(), ...bestiary(), ...reliquary(), ...atmosphere() };
   art.offering = offering();
+  regions.forEach((_,i)=>{art["province-"+i]=province(i);});
   for (const kind of ["start", "treasure", "boss"] as const) art["dais-" + kind] = dais(kind);
   for (let level = 1; level <= 3; level++) {
     art["carpet-" + level] = carpet(level);
@@ -53,7 +55,7 @@ export function illustrations(): Record<string, Illustration> {
 export async function loadAtlas() {
   const entries = await Promise.all(Object.entries(illustrations()).map(async ([key, art]) => {
     const image = new Image();
-    image.src = dataImage(art, key.startsWith('terrain-') ? 1 : DENSITY);
+    image.src = dataImage(art, /^(terrain|province)-/.test(key) ? 1 : DENSITY);
     try {
       await image.decode();
     } catch {

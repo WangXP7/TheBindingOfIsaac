@@ -24,7 +24,12 @@ export type Ticket = { plan:Expedition; offer?:{ seed:string; luck:boolean } };
 export type Choice = {id:BoonId|"spell"; slot:number; name:string; detail:string};
 type Slot = "story"|"endless";
 const storage = "tearfall.voyage.2.";
-const fallback = new Map<Slot,string>();
+export type SaveStatus = "saved" | "memory" | "conflict";
+// Compare the exact record that the caller saw, including legacy saves with no
+// revision. Replaying the same station still creates a distinct new attempt.
+const versions = new WeakMap<Ticket,string>();
+const cached = new Map<Slot,string|null>();
+const pending = new Map<Slot,{base:string|null; data:string|null}>();
 export const countBlessings=(cargo?:Cargo)=>Object.values(cargo?.bag??{}).reduce((a,b)=>a+b,0);
 export function extendedStats(config:Expedition, perks=bonuses()) {
   const stats=battleStats(config.hero,config.level,perks);
@@ -46,28 +51,17 @@ export function checkpoint(p:Expedition):Ticket {
   return {plan:{hero,deck:[...deck],level,autoAim,kind,stage,cargo}};
 }
 
-export function storeTicket(p:Ticket) {
-  const kind=p.plan.kind;
-  if(!isVoyage(kind))return;
-  const data=JSON.stringify(p);
-  try{
-    localStorage.setItem(storage+kind,data);
-    fallback.delete(kind);
-  } catch {fallback.set(kind,data);}
-}
-export function discard(kind:Slot) {
-  try{localStorage.removeItem(storage+kind);fallback.delete(kind);}
-  catch {fallback.set(kind,"");}
-}
-export function readTicket(kind:Slot):Ticket|undefined {
+function decodeTicket(kind:Slot, data:string|null):Ticket|undefined {
+  if(!data)return;
   try {
-    const t:Ticket=JSON.parse(fallback.get(kind)??localStorage.getItem(storage+kind)??"null");
+    const t:Ticket=JSON.parse(data);
     const c=t?.plan;
     if(!c || c.kind!==kind || !validKit(c)|| !Number.isSafeInteger(c.stage) || c.stage<0 ||
-      (kind==="story" && c.stage>=TOTAL))return;
+      (kind==="story" && c.stage>=TOTAL) || c.stage>=Number.MAX_SAFE_INTEGER)return;
     const v=c.cargo;
-    if(v) {
-      if(typeof v.bag!=="object" || !v.bag || Array.isArray(v.bag) || !Number.isSafeInteger(v.hp) || v.hp<1 ||v.hp>30 ||
+    if(v!==undefined) {
+      if(!v || typeof v!=="object" || Array.isArray(v) ||
+        typeof v.bag!=="object" || !v.bag || Array.isArray(v.bag) || !Number.isSafeInteger(v.hp) || v.hp<1 ||v.hp>30 ||
         !Array.isArray(v.ranks) || v.ranks.length!==3 ||
         !v.ranks.every(n=>Number.isInteger(n)&&n>=1&&n<=4))return;
       for(const key of Object.keys(v.bag) as BoonId[]) {
@@ -75,9 +69,58 @@ export function readTicket(kind:Slot):Ticket|undefined {
         if(!boonIds.includes(key)||n===undefined|| !Number.isInteger(n)||n<1||n>blessings[key][2]||key==="well")return;
       }
     }
-    if(t.offer && (!hasNext(c)||!v||typeof t.offer.seed!=="string"||t.offer.seed.length>80||typeof t.offer.luck!=="boolean"))return;
-    return {...checkpoint(c),offer:t.offer};
+    if(t.offer!==undefined && (!t.offer || !hasNext(c)||crossesChapter(c)||!v||
+      typeof t.offer.seed!=="string"||t.offer.seed.length>80||typeof t.offer.luck!=="boolean"))return;
+    const ticket={...checkpoint(c),offer:t.offer};
+    versions.set(ticket,data);
+    return ticket;
   } catch{return;}
+}
+
+function currentSlot(kind:Slot) {
+  let readable=true;
+  try { cached.set(kind,localStorage.getItem(storage+kind)); }
+  catch { readable=false; }
+  const base=cached.get(kind)??null;
+  const local=pending.get(kind);
+  // A failed write belongs to one specific disk version. A newer save in a
+  // different tab must never be replaced by retrying that write or deletion.
+  if(local && local.base!==base)pending.delete(kind);
+  return {base,readable,data:local && local.base===base ? local.data : base};
+}
+
+export function readTicket(kind:Slot) {
+  return decodeTicket(kind,currentSlot(kind).data);
+}
+
+function commit(kind:Slot,next:Ticket|null,expected?:Ticket|null):SaveStatus {
+  const current=currentSlot(kind);
+  // null means "only if vacant". Omission is reserved for legacy callers.
+  if(expected===null && decodeTicket(kind,current.data))return "conflict";
+  if(expected && (expected.plan.kind!==kind || versions.get(expected)!==current.data))return "conflict";
+  const data=next ? JSON.stringify({...next,revision:globalThis.crypto?.randomUUID?.() ??
+    Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}) : null;
+  if(next && data)versions.set(next,data);
+  if(current.readable) {
+    try {
+      if(data===null)localStorage.removeItem(storage+kind);
+      else localStorage.setItem(storage+kind,data);
+      cached.set(kind,data);
+      pending.delete(kind);
+      return "saved";
+    } catch { /* Full or restricted storage: continue this tab's run. */ }
+  }
+  pending.set(kind,{base:current.base,data});
+  return "memory";
+}
+
+export function storeTicket(next:Ticket,expected?:Ticket|null):SaveStatus {
+  const kind=next.plan.kind;
+  return isVoyage(kind) ? commit(kind,next,expected) : "conflict";
+}
+
+export function discard(kind:Slot,expected?:Ticket|null):SaveStatus {
+  return commit(kind,null,expected);
 }
 
 export function finishTicket(s:GameSnapshot):Ticket|undefined {
