@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GameBridge, initialSnapshot } from "./bridge";
+import { standard, type Expedition } from "./campaign";
+import { recordStation } from "./profile";
+import { Armory } from "./Armory";
+import { Observatory } from "./Observatory";
 import { TouchControls } from "./Controls";
 import { Hud } from "./Hud";
 import { Primary } from "./Icons";
@@ -31,6 +35,7 @@ export default function GameClient() {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [prefs, setPrefs] = useState(defaults);
   const [panel, setPanel] = useState<Panel>(null);
+  const [plan, setPlan] = useState<Expedition>(standard);
   const [full, setFull] = useState(false);
   const [canFull, setCanFull] = useState(false);
   const [failure, setFailure] = useState(false);
@@ -62,7 +67,10 @@ export default function GameClient() {
     const detach = bridge.subscribe(next => {
       setSnapshot(next);
       sound.sync(next);
-      if (next.phase === "won" && lastPhase !== "won") {
+      if ((next.phase === "won" || next.phase === "dead") && lastPhase !== next.phase) {
+        recordStation(next.config,next.run,next.phase==="won",next.magic.casts);
+      }
+      if (next.config.kind==="classic" && next.phase === "won" && lastPhase !== "won") {
         const time = next.run.elapsedMs;
         if (!record || time < record) {
           record = time;
@@ -131,9 +139,10 @@ export default function GameClient() {
       ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     void operation.catch(() => setCanFull(false));
   };
-  const begin = (seed?: string) => {
+  const begin = (seed?: string, config:Expedition = title ? standard : snapshot.config) => {
+    close();
     audio.current?.unlock();
-    bridge.command({ type: "restart", seed });
+    bridge.command({ type: "restart", seed, config });
   };
   const home = () => {
     close();
@@ -180,7 +189,9 @@ export default function GameClient() {
     {phase === "playing" && <TouchControls bridge={bridge} />}
     {title && <Title begin={() => begin()} open={open} ready={snapshot.ready} error={failure}
       muted={prefs.muted} toggleMute={toggleMute} full={full} toggleFull={toggleFull} canFull={canFull}/>}
-    {panel === "settings" ? <Settings preferences={prefs} change={change} close={close} full={full} canFull={canFull} toggleFull={toggleFull}/> :
+    {panel === "armory" ? <Armory initial={plan} close={close} depart={config=>{setPlan(config);begin(undefined,config);}}/> :
+      panel === "observatory" ? <Observatory close={close}/> :
+      panel === "settings" ? <Settings preferences={prefs} change={change} close={close} full={full} canFull={canFull} toggleFull={toggleFull}/> :
       panel === "guide" ? <Guide close={close}/> :
       panel === "collection" ? <Collection inventory={title ? [] : snapshot.inventory} close={close}/> :
       panel === "abandon" ? <Dialog name="结束本次旅程？" close={close}>

@@ -1,6 +1,6 @@
-import { getDaily, goals, heroIds, stationAt, STATIONS, TOTAL, type Expedition, type Objective } from "./campaign";
+import { getDaily, goals, heroIds, heroes, stationAt, STATIONS, TOTAL, type Expedition, type Objective } from "./campaign";
 import type { HeroId } from "./art/heroes";
-import type { RunStats } from "./types";
+import type { PlayerStats, RunStats } from "./types";
 
 const STORAGE = "tearfall.star.2";
 export const starPaths = [
@@ -232,4 +232,25 @@ export function honors(p: Profile) {
     ["群星归位", "累计星辉", p.earned, ids.length ** 2, "cooldown"],
     ["永恒航迹", "远征全通", p.cleared.length, TOTAL, "speed"],
   ] as const;
+}
+
+export const BASE_STATS: PlayerStats = {
+  maxHealth: 6,
+  damage: 3.5,
+  fireRate: 3,
+  moveSpeed: 205,
+  range: 430,
+  shotSpeed: 455,
+  projectiles: 1,
+  spread: 0,
+};
+
+export function battleStats(hero: HeroId, level: Expedition["level"], perks=bonuses()): PlayerStats {
+  const stats:PlayerStats = { ...BASE_STATS, ...heroes[hero].stats };
+  stats.maxHealth+=perks.hp+(level==="relaxed"?4:0);
+  stats.damage=Number((stats.damage+perks.damage).toFixed(2));
+  stats.moveSpeed+=perks.speed;
+  stats.fireRate+=perks.rate;
+  stats.range+=perks.range;
+  return stats;
 }

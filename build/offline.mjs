@@ -1,3 +1,4 @@
+import { css } from "./styles.mjs";
 import { build } from "esbuild";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -22,7 +23,7 @@ const js = await build({
   jsx: "automatic", bundle: true, write: false, platform: "browser", target: "es2020",
   minify: true, legalComments: "inline", define: { "process.env.NODE_ENV": '"production"' },
 });
-const css = await readFile("app/globals.css", "utf8");
+
 const notices = await readFile("public/licenses.txt", "utf8");
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">

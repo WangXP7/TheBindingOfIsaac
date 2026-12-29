@@ -2,6 +2,7 @@
  * Local-only by default. --publish is an explicit, non-forced fast-forward.
  * Only the tested HTML bundle and an allowlist of its public assets are shipped.
  */
+import { css } from "./styles.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -38,7 +39,7 @@ for (const path of [...scenes.map(name=>"scenes/"+name+".webp"), "art/citadel.sv
 }
 const js = "window.__TEARFALL_ASSETS__=" + JSON.stringify(assets) + ";\n" + bundle.outputFiles[0].text;
 const entry = "tearfall-" + digest(js).slice(0, 12) + ".js";
-const css = readFileSync("app/globals.css", "utf8");
+
 put(entry, js);
 put("cover.png", readFileSync("public/og.png"));
 put("licenses.txt", readFileSync("public/licenses.txt"));

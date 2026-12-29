@@ -505,3 +505,26 @@ svg { display: block; overflow: visible; }
 @media(orientation:portrait) and (max-height:680px) {
   .magic-belt {bottom:max(2dvh,env(safe-area-inset-bottom));--token:min(11vw,6.4dvh)}
 }
+/* Title navigation stays separate from combat and result actions. */
+.title .menu-options { margin-top:clamp(15px,4.4dvh,70px); }
+.title .menu-links { margin:0 auto; gap:clamp(12px,1.4vw,30px); }
+.title .menu-links button { width:6.8em; }
+.title .menu-modes { margin-top:1.35dvh; }
+.title .menu-modes button { color:#ffdd93; }
+.title .menu-options button:focus-visible { outline-offset:2px; }
+@media (max-aspect-ratio: 4/5) {
+  .title .menu-stack { top:48%; }
+  .title .menu-options { margin-top:2dvh; }
+  .title .menu-links button { font-size:clamp(13px,min(3.8vw,2.35dvh),18px); min-height:clamp(31px,5dvh,46px); }
+}
+@media (orientation:landscape) and (max-height:560px){
+  .title .menu-links button { font-size:clamp(11px,3.2dvh,16px); min-height:clamp(27px,7.9dvh,42px); }
+  .title .menu-options { margin-top:2.6dvh; }
+  .title .menu-stack { top:47%; }
+}
+@media (orientation:portrait) {
+  .title .top-actions{right:auto;left:calc(var(--left) + 3vmin);top:calc(var(--top) + 3vmin);}
+}
+@media (orientation:landscape) and (max-height:460px){
+  .title .top-actions {top:auto;bottom:calc(var(--bottom) + 40px);}
+}

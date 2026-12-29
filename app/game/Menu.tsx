@@ -7,7 +7,7 @@ import { Attributes, IconButton, MapView, relics } from "./Hud";
 import type { Preferences } from "./sound";
 import type { GameSnapshot } from "./types";
 
-export type Panel = "settings" | "collection" | "guide" | "abandon" | null;
+export type Panel = "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
 const dawn = dataImage(epilogue(true), 2);
 const dusk = dataImage(epilogue(false), 2);
 
@@ -54,9 +54,14 @@ export function Title({ begin, open, ready, error, muted, toggleMute, full, togg
         <span className="hanzi"><i/>泪<span/>渊<i/></span>
       </h1>
       <div className="menu-options">
-        <Primary testId="start-button" disabled={!ready && !error} onClick={error ? () => location.reload() : begin}>
-          {error ? "重新加载" : ready ? "开始下潜" : "点亮提灯…"}
+        <Primary testId="prepare" disabled={!ready && !error} onClick={error ? () => location.reload() : ()=>open("armory")}>
+          {error ? "重新加载" : ready ? "选择旅人" : "点亮提灯…"}
         </Primary>
+        <div className="menu-links menu-modes">
+          <button type="button" data-testid="start-button" disabled={!ready} onClick={begin}><Icon name="play"/>经典下潜</button>
+          <i/>
+          <button type="button" data-testid="open-stars" onClick={()=>open("observatory")}><Icon name="treasure"/>观星台</button>
+        </div>
         <div className="menu-links">
           <button type="button" onClick={() => open("collection")}><Icon name="book"/>遗物图鉴</button>
           <i/>

@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { checkGame } from "./browser.mjs";
+
+await checkGame(async ({page,snap,send,click,ready,state})=>{
+  await click("open-stars");
+  await click("star-damage");
+  await click("star-learn");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await ready();
+  await click("prepare");
+  if (await page.getByTestId("journey").count()) {
+    await click("mode-classic");
+    await click("choose-station");
+  }
+  await click("hero-storm");
+  await click("level-relaxed");
+  await click("auto-aim");
+  await click("slot-0");
+  await click("equip-blade");
+  await click("confirm-spell");
+  const shown = (await page.locator(".arm-stats dd").allInnerTexts()).map(Number);
+  await click("depart");
+  await state("playing");
+  const start=await snap();
+  assert.equal(start.config.hero,"storm");
+  assert.equal(start.stats.damage,5.85);
+  assert.equal(start.stats.maxHealth,12);
+  assert.deepEqual(shown,[12,5.85,2.65,186,345]);
+  assert.deepEqual(start.config.deck,["blade","void","nova"]);
+  const {x,y,key}=start.room.doors[0].approach;
+  await send("placePlayer",x,y);
+  await page.keyboard.down(key);
+  await page.waitForFunction(()=>window.__ISAAC_E2E__.snapshot().run.shotsFired>0);
+  await page.keyboard.up(key);
+  await click("cast-2");
+  assert.equal((await snap()).magic.casts,1);
+  await send("damagePlayer",100,{bypassIFrames:true});
+  await state("dead");
+  await page.getByTestId("death-overlay").waitFor();
+  const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("tearfall.star.2")));
+  assert.equal((await profile()).attempts,1);
+  assert.equal((await profile()).heroes.storm.casts,1);
+  await page.getByRole("button",{name:"原路重试"}).click();
+  await state("playing");
+  assert.equal((await snap()).seed,start.seed);
+  assert.equal((await snap()).config.hero,"storm");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"返回标题"}).click();
+  await page.getByRole("button",{name:"确认返回标题"}).click();
+  await state("title");
+  await click("start-button");
+  await state("playing");
+  assert.equal((await snap()).config.hero,"ember");
+  assert.equal((await profile()).attempts,1);
+  console.log("Star, loadout, auto-aim, spell, death, retry, abandon, quick play: OK");
+});

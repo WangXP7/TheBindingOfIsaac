@@ -2,9 +2,9 @@ import * as Phaser from "phaser";
 
 import { Casting, type CastContext } from "./casting";
 import { FoeDirector, type FoeContext } from "./foes";
-import { standard, heroes, spells, type Expedition } from "./campaign";
+import { standard, spells, type Expedition } from "./campaign";
 import type { SpellId } from "./art/spells";
-import { bonuses } from "./profile";
+import { BASE_STATS, bonuses, battleStats } from "./profile";
 import { FLOORS, ITEMS, type Item } from "./content";
 import { DENSITY, loadAtlas, loadPlate } from "./art/atlas";
 import { sconces } from "./art/chambers";
@@ -34,17 +34,6 @@ const SCALE = 1 / DENSITY;
 const FLOOR_NAMES = FLOORS.map(floor => floor.name);
 type Image = Phaser.GameObjects.Image;
 type Actor = Phaser.Physics.Arcade.Sprite;
-
-const BASE_STATS: PlayerStats = {
-  maxHealth: 6,
-  damage: 3.5,
-  fireRate: 3,
-  moveSpeed: 205,
-  range: 430,
-  shotSpeed: 455,
-  projectiles: 1,
-  spread: 0,
-};
 
 const EMPTY_RUN: RunStats = {
   kills: 0,
@@ -531,12 +520,7 @@ class DungeonScene extends Phaser.Scene {
       `LUNA-${Date.now().toString(36).toUpperCase()}`;
     this.floorNumber = 1;
     this.combatRandom=new Random(this.seed+":combat");
-    this.stats = { ...BASE_STATS, ...heroes[this.config.hero].stats };
-    this.stats.maxHealth+=this.perks.hp+(config.level==="relaxed"?4:0);
-    this.stats.damage+=this.perks.damage;
-    this.stats.moveSpeed+=this.perks.speed;
-    this.stats.fireRate+=this.perks.rate;
-    this.stats.range+=this.perks.range;
+    this.stats = battleStats(this.config.hero,config.level,this.perks);
     this.run = { ...EMPTY_RUN };
     this.health = this.stats.maxHealth;
     this.inventory = [];
