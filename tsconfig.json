@@ -24,11 +24,17 @@
   },
   "include": [
     "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
+    "*.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "build/**/*.ts",
+    "worker/**/*.ts",
+    "db/**/*.ts",
+    "examples/**/*.ts",
+    "tests/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "*.mts"
   ],
   "exclude": ["node_modules"]
 }

@@ -1,6 +1,10 @@
 packages:
   - "."
 
+# Match HTTP resource paths when running the production preview on Windows.
+patchedDependencies:
+  vinext@0.0.50: patches/vinext@0.0.50.patch
+
 allowBuilds:
   esbuild: true
   sharp: true

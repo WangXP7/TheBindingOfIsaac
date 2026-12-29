@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 
-const title = "TEARFALL 泪渊 — 暗黑肉鸽地牢";
+const title = "TEARFALL 泪渊 — 沉月圣堂";
 const description =
-  "一款完全由代码绘制的俯视角肉鸽射击网页游戏。探索随机房间，收集遗物，击败三层地牢守卫。";
+  "披上红斗篷，提灯走进沉没的圣堂。探索随机房间，收集八件遗物，挑战三层守卫的俯视角肉鸽射击游戏。";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -23,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
+    icons: { icon: "/art/mark.svg" },
     openGraph: {
       title,
       description,
@@ -30,9 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [
         {
           url: imageUrl,
-          width: 1745,
-          height: 909,
-          alt: "TEARFALL 泪渊：地窖中的泪弹战斗",
+          width: 1600,
+          height: 900,
+          alt: "TEARFALL 泪渊：旅人提灯眺望沉月圣堂",
         },
       ],
     },
@@ -51,7 +52,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#120d0c",
+  themeColor: "#070d1b",
 };
 
 export default function RootLayout({

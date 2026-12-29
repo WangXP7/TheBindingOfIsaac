@@ -11,6 +11,12 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "outputs/**",
+    "binding-of-isaac-webgame-*/**",
+    "skill-sources/**",
+    ".pnpm-store/**",
+    ".wrangler/**",
+    "cloudflare-types.d.ts",
     "next-env.d.ts",
   ]),
 ]);

@@ -3,13 +3,14 @@ import type {
   GameSnapshot,
   TouchInputState,
 } from "./types";
+import type { Effect } from "./sound";
 
 export const initialSnapshot: GameSnapshot = {
   ready: false,
   phase: "loading",
   seed: "",
   floor: 1,
-  floorName: "THE CELLAR",
+  floorName: "沉月回廊",
   health: 6,
   stats: {
     maxHealth: 6,
@@ -34,7 +35,7 @@ export const initialSnapshot: GameSnapshot = {
     id: "loading",
     kind: "start",
     status: "cleared",
-    title: "WAKING UP...",
+    title: "苏醒之厅",
     hostilesAlive: 0,
     bossHealth: null,
     bossMaxHealth: null,
@@ -52,6 +53,29 @@ type SnapshotListener = (snapshot: GameSnapshot) => void;
 type CommandHandler = (command: GameCommand) => void | Promise<void>;
 
 export class GameBridge {
+  reducedMotion = false;
+  effect: (effect: Effect) => void = () => {};
+  configure(reducedMotion: boolean, effect = this.effect) {
+    this.reducedMotion = reducedMotion;
+    this.effect = effect;
+  }
+
+  setStick(x: number, y: number) {
+    this.touch.moveX = x;
+    this.touch.moveY = y;
+    this.updateSource();
+  }
+
+  setAim(x: number, y: number) {
+    this.touch.shootX = x;
+    this.touch.shootY = y;
+    this.updateSource();
+  }
+
+  private updateSource() {
+    const input = this.touch;
+    input.source = input.moveX || input.moveY || input.shootX || input.shootY ? "touch" : null;
+  }
   readonly touch: TouchInputState = {
     moveX: 0,
     moveY: 0,

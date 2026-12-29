@@ -40,6 +40,7 @@ export interface MapRoomSnapshot {
   visited: boolean;
   cleared: boolean;
   current: boolean;
+  hasRelic: boolean;
   neighbors: string[];
 }
 
@@ -59,6 +60,14 @@ export interface DoorSnapshot {
 
 export interface EnemySnapshot {
   id: string;
+  x: number;
+  y: number;
+  state: string;
+  vx: number;
+  vy: number;
+  aimX: number;
+  aimY: number;
+  action?: string;
   kind: EnemyKind;
   hp: number;
   maxHp: number;
@@ -83,6 +92,7 @@ export interface GameSnapshot {
     hostilesAlive: number;
     bossHealth: number | null;
     bossMaxHealth: number | null;
+    pickup?: string;
     doors: DoorSnapshot[];
     floorExit?: {
       open: boolean;
@@ -150,6 +160,8 @@ export interface DebugSnapshot extends GameSnapshot {
     source: "keyboard" | "touch" | null;
   };
   projectileCount: number;
+  bullets: Array<{ x: number; y: number; vx: number; vy: number }>;
+  obstacles: Array<{ x: number; y: number }>;
 }
 
 export interface TouchInputState {
@@ -164,7 +176,7 @@ export type GameCommand =
   | { type: "start"; seed?: string }
   | { type: "restart"; seed?: string }
   | { type: "toggle-pause" }
-  | { type: "set-muted"; muted: boolean };
+  | { type: "return-title" };
 
 export interface IsaacE2E {
   version: 1;
