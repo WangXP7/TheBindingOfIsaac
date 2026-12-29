@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 
 import { FLOORS, ITEMS, type Item } from "./content";
-import { DENSITY, loadAtlas } from "./art/atlas";
+import { DENSITY, loadAtlas, loadPlate } from "./art/atlas";
 import { sconces } from "./art/chambers";
 import type { GameBridge } from "./bridge";
 import type {
@@ -253,6 +253,8 @@ class DungeonScene extends Phaser.Scene {
   private shadow!: Image;
   private candle!: Image;
   private hatch?: Image;
+  private plate?: Image;
+  private readonly backdrops = ["tidehall","amethyst","crucible","verdant"];
   private pickup: Pickup | null = null;
   private hatchPresent = false;
 
@@ -291,6 +293,15 @@ class DungeonScene extends Phaser.Scene {
   create(): void {
     for (const [key, canvas] of this.atlas) this.textures.addCanvas(key, canvas);
     this.atlas.clear();
+    for (const key of this.backdrops) {
+      void loadPlate(key).then(image=>{
+        if (!this.sys?.settings?.active || !this.textures) return;
+        this.textures.addImage("plate-"+key,image);
+        if (this.plate?.active && this.plate.getData("backdrop")===key) {
+          this.plate.setTexture("plate-"+key).setDisplaySize(WIDTH,HEIGHT);
+        }
+      }).catch(()=>{ /* The SVG background is a complete playable fallback. */ });
+    }
     this.cameras.main.setZoom(this.resolution).centerOn(CX, CY);
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT);
     this.shadow = this.image(CX, CY, "shadow", 16).setVisible(false);
@@ -300,7 +311,7 @@ class DungeonScene extends Phaser.Scene {
     this.tears = this.physics.add.group();
     this.enemyBullets = this.physics.add.group();
     this.player = this.physics.add
-      .sprite(CX, CY, "player-0")
+      .sprite(CX, CY, "hero-ember-0")
       .setDepth(30)
       .setVisible(false)
       .setActive(false)
@@ -1207,7 +1218,7 @@ class DungeonScene extends Phaser.Scene {
     if (look) this.player.setFlipX(look < 0);
     const away = input.shootY < -.25 || (!input.shootX && !input.shootY && input.moveY < -.25);
     const movingFrame = walking && !this.bridge.reducedMotion ? Math.floor(time / 94) % 4 : 0;
-    this.player.setTexture((away ? "back-" : "player-") + movingFrame);
+    this.player.setTexture((away ? "away-ember-" : "hero-ember-") + movingFrame);
     this.player.rotation = walking && !this.bridge.reducedMotion ? Math.sin(time * .021) * .052 : 0;
     this.player.alpha = this.invulnerable || time < this.invulnerableUntil
       ? this.bridge.reducedMotion ? .7 : .72 + Math.sin(time * .024) * .2 : 1;
@@ -1344,7 +1355,10 @@ class DungeonScene extends Phaser.Scene {
 
   private drawRoom(room: Room): void {
     const random = new Random(`${this.seed}:${room.id}:decor`);
-    this.roomObjects.push(this.image(CX, CY, "room-" + this.floorNumber, 0));
+    const key = this.backdrops[this.floorNumber-1];
+    const bg = this.textures.exists("plate-"+key) ? "plate-"+key : "room-"+this.floorNumber;
+    this.plate = this.image(CX,CY,bg,0).setDisplaySize(WIDTH,HEIGHT).setData("backdrop",key);
+    this.roomObjects.push(this.plate);
     this.braziers = sconces.map(([x, y]) => this.image(x, y - 14, "fire-" + this.floorNumber, 7));
     this.roomObjects.push(...this.braziers);
     if (room.kind !== "normal") {

@@ -7,10 +7,10 @@ import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
-const url = new URL(process.env.GAME_URL || pathToFileURL(resolve("outputs/nocturne/TEARFALL.html")));
+const url = new URL(process.env.GAME_URL || pathToFileURL(resolve("outputs/ascension/TEARFALL.html")));
 url.searchParams.set("e2e","1");
 assert.ok(["localhost", "127.0.0.1", "[::1]", ""].includes(url.hostname), "Run against a local game");
-await mkdir("outputs/nocturne/qa", { recursive: true });
+await mkdir("outputs/ascension/qa", { recursive: true });
 const edgePath = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const executablePath = process.env.BROWSER_PATH || (existsSync(edgePath) ? edgePath : undefined);
 const browser = await chromium.launch({ executablePath, headless: true });
@@ -161,7 +161,7 @@ async function play() {
     if (s.phase==="won" || s.phase==="dead") {
       await keys();
       await page.waitForTimeout(400);
-      await page.screenshot({ path:"outputs/nocturne/qa/keyboard-"+s.phase+".png" });
+      await page.screenshot({ path:"outputs/ascension/qa/keyboard-"+s.phase+".png" });
       console.log("Final:",s.phase,s.run,s.seed);
       assert.deepEqual(errors, []);
       assert.equal(s.phase, "won", "The bot fell in combat");
@@ -175,7 +175,7 @@ async function play() {
       lastRoom=s.room.id;lastKills=s.run.kills;lastHealth=s.health;noProgress=Date.now();
     }
     if (Date.now()-noProgress>34000) {
-      await page.screenshot({path:"outputs/nocturne/qa/path-stuck.png"});
+      await page.screenshot({path:"outputs/ascension/qa/path-stuck.png"});
       console.log("Stalled",s.room.id,s.room.pickup,s.player,s.obstacles,s.room.enemies.filter(e=>e.alive));
       throw new Error("No progress for 34 seconds");
     }
@@ -185,7 +185,7 @@ async function play() {
       previous=fight(s,enemies,previous);
       await keys(shoot[aim.idx], move[previous.idx]);
       if(guard!==s.floor && s.room.kind==="boss" && s.bullets.length>4) {
-        guard=s.floor;await page.screenshot({path:"outputs/nocturne/qa/play-boss-"+guard+".png"});
+        guard=s.floor;await page.screenshot({path:"outputs/ascension/qa/play-boss-"+guard+".png"});
       }
     } else {
       if(s.room.kind==="treasure") visitedFloors.add(s.floor);

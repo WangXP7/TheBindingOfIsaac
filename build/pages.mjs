@@ -29,7 +29,8 @@ const bundle = await build({
   minify: true, legalComments: "inline", define: { "process.env.NODE_ENV": '"production"' },
 });
 const assets = {};
-for (const path of ["art/citadel.svg", "art/mark.svg", "art/overlook.svg", "art/tearfall.svg",
+const scenes = ["nightfall","tidehall","amethyst","crucible","verdant","ember","frost","storm","bloom"];
+for (const path of [...scenes.map(name=>"scenes/"+name+".webp"), "art/citadel.svg", "art/mark.svg", "art/overlook.svg", "art/tearfall.svg",
   "art/wayfarer.svg", "audio/pilgrimage.mp3", "audio/foley.mp3", "audio/bell.mp3"]) {
   const bytes = readFileSync("public/" + path);
   put(path, bytes);
@@ -52,7 +53,7 @@ put("index.html", `<!doctype html>
 <meta property="og:url" content="${live}"><meta property="og:image" content="${live}cover.png">
 <meta property="og:image:width" content="1600"><meta property="og:image:height" content="900">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" as="image" href="${assets["/art/citadel.svg"]}">
+<link rel="preload" as="image" href="${assets["/scenes/nightfall.webp"]}">
 <style>${css}</style></head><body><div id="app"></div>
 <noscript>请启用 JavaScript 以开始游戏。</noscript><script defer src="./${entry}"></script></body></html>\n`);
 const hashes = Object.fromEntries([...files].map(([key, value])=>[key, digest(value)]));

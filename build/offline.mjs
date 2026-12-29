@@ -2,11 +2,11 @@ import { build } from "esbuild";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const dir = "outputs/nocturne";
+const dir = "outputs/ascension";
 const assets = {};
-for (const folder of ["art", "audio"]) {
+for (const folder of ["art", "audio", "scenes"]) {
   for (const file of (await readdir("public/" + folder)).sort()) {
-    const kind = file.endsWith(".mp3") ? "audio/mpeg" : file.endsWith(".svg") ? "image/svg+xml" : "";
+    const kind = file.endsWith(".mp3") ? "audio/mpeg" : file.endsWith(".svg") ? "image/svg+xml" : file.endsWith(".webp") ? "image/webp" : "";
     if (!kind) continue;
     const path = "/" + folder + "/" + file;
     assets[path] = "data:" + kind + ";base64," + (await readFile("public" + path)).toString("base64");

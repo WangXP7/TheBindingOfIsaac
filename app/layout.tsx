@@ -4,7 +4,7 @@ import "./globals.css";
 
 const title = "TEARFALL 泪渊 — 沉月圣堂";
 const description =
-  "披上红斗篷，提灯走进沉没的圣堂。探索随机房间，收集八件遗物，挑战三层守卫的俯视角肉鸽射击游戏。";
+  "四名旅人，十二道法术。潜入沉没的圣堂，守护灵舟，在风暴中点亮长夜。";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();

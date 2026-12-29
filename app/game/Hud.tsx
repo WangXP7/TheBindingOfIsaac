@@ -2,11 +2,11 @@ import type { GameSnapshot, MapRoomSnapshot } from "./types";
 import { FLOORS, ITEMS, formatTime } from "./content";
 import { dataImage } from "./art/vector";
 import { relic } from "./art/relics";
-import { wanderer } from "./art/actors";
+import { asset } from "./content";
 import { Heart, Icon, Rule, type Glyph } from "./Icons";
 
 export const relics = Object.fromEntries(ITEMS.map(item => [item.id, dataImage(relic(item), 2)]));
-const avatar = dataImage(wanderer(), 2);
+
 const stats = [
   ["damage", "攻击"], ["fireRate", "射速"], ["moveSpeed", "移速"], ["range", "射程"],
 ] as const;
@@ -64,7 +64,7 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted }: {
       <span className="room-name">{s.room.title}</span>
     </header>
     <section className="vitals">
-      <div className="portrait" style={{ backgroundImage: `url("${avatar}")` }}/>
+      <div className="portrait" style={{ backgroundImage: `url("${asset("/scenes/ember.webp")}")` }}/>
       <div className="hearts" data-testid="hud-health" aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
         {Array.from({ length: Math.ceil(s.stats.maxHealth / 2) }, (_, i) =>
           <Heart key={i} amount={s.health - i * 2} />)}

@@ -25,12 +25,8 @@ export function Panorama({ calm }: { calm: boolean }) {
   }, [calm]);
   return <div ref={scene} aria-hidden="true" className="panorama">
     <div className="stage-art">
-      <div className="sky" style={{ backgroundImage: `url("${asset("/art/citadel.svg")}")` }}/>
-      <div className="moon-glow"/>
-      <div className="ledge" style={{ backgroundImage: `url("${asset("/art/overlook.svg")}")` }}>
-        <div className="wanderer" style={{ backgroundImage: `url("${asset("/art/wayfarer.svg")}")` }} />
-        <div className="lantern-glow" />
-      </div>
+      <div className="sky" style={{ backgroundImage: `url("${asset("/scenes/nightfall.webp")}")` }}/>
+      <div className="moon-glow"/><div className="lantern-glow" />
     </div>
     {!calm && <div className="motes">
       {Array.from({ length: 48 }, (_, i) =>
@@ -70,7 +66,7 @@ export function Title({ begin, open, ready, error, muted, toggleMute, full, togg
       </div>
     </div>
     <button type="button" className="help" onClick={() => open("guide")}><Icon name="guide"/>操作指南</button>
-    <span className="edition" aria-hidden="true">V 1.0</span>
+    <span className="edition" aria-hidden="true">V 2.0</span>
   </section>;
 }
 

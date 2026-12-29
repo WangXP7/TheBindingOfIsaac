@@ -8,7 +8,7 @@ const executablePath = process.env.BROWSER_PATH ||
   (existsSync("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe") ?
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" : undefined);
 const host = "127.0.0.1";
-const base = "outputs/nocturne/qa";
+const base = "outputs/ascension/qa";
 await mkdir(base, {recursive:true});
 const { server, port } = await startProdServer({ host, port: 0 });
 const url = "http://" + host + ":" + port;
@@ -52,7 +52,7 @@ try {
     window.testDownloads=0;
     window.testCues=[];
     window.fetch=(file,...args)=>{
-      if (String(file).endsWith("bell.mp3") && !window.testDownloads++) {
+      if (String(file).split("?")[0].endsWith("bell.mp3") && !window.testDownloads++) {
         return Promise.resolve(new Response("simulated interruption",{status:503}));
       }
       return original(file,...args);

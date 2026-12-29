@@ -35,7 +35,7 @@ svg { display: block; overflow: visible; }
   overflow: hidden; user-select: none; touch-action: manipulation; -webkit-user-select: none;
   background: radial-gradient(ellipse at 68% 45%, #27516a, #091326 62%, #030914);
 }
-.panorama, .title, .sky, .ledge, .motes, .hud { position: absolute; inset: 0; }
+.panorama, .title, .sky, .motes, .hud { position: absolute; inset: 0; }
 .panorama { overflow: hidden; pointer-events: none; z-index: -1; background: #050a16; }
 .stage-art {
   position: absolute; width: max(102vw, 181.5dvh); aspect-ratio: 16/9; top: 50%; left: 50%;
@@ -46,14 +46,9 @@ svg { display: block; overflow: visible; }
   transition: transform .65s cubic-bezier(.18,.59,.3,1);
 }
 .sky { transform: translate(calc(var(--pan-x, 0px) * -.25), calc(var(--pan-y, 0px) * -.25)); }
-.ledge { transform: translate(var(--pan-x, 0px), var(--pan-y, 0px)); }
-.wanderer {
-  width: 21%; aspect-ratio: 5/4; position: absolute; left: 62%; top: 56%; background: center/contain no-repeat;
-  animation: breathe 4.6s ease-in-out infinite; transform-origin: 50% 95%;
-}
 .lantern-glow, .moon-glow { position: absolute; border-radius: 50%; aspect-ratio: 1; pointer-events: none; mix-blend-mode: screen; }
-.lantern-glow { width: 13%; left: 59.9%; top: 63.8%; background: radial-gradient(closest-side, #ffaf4594, #ff76132b 40%, transparent); animation: flicker 3.5s ease-in-out infinite; }
-.moon-glow { width: 49%; top: -11%; left: 45%; background: radial-gradient(closest-side, #8afbe627, transparent); animation: shimmer 8s ease-in-out infinite; }
+.lantern-glow { width: 18%; left: 48.3%; top: 52.6%; background: radial-gradient(closest-side, #ffaf4594, #ff76132b 40%, transparent); animation: flicker 3.5s ease-in-out infinite; }
+.moon-glow { width: 31%; top: -15%; left: 45%; background: radial-gradient(closest-side, #8afbe627, transparent); animation: shimmer 8s ease-in-out infinite; }
 .motes i {
   width: 3px; aspect-ratio: 1; border-radius: 50%; background: #ffe3a5; box-shadow: 0 0 6px 2px #ffa839a6;
   position: absolute; animation: rise 10s infinite ease-in-out; opacity: 0;
@@ -98,7 +93,7 @@ svg { display: block; overflow: visible; }
 .hanzi i:last-child { transform: scaleX(-1); }
 .hanzi i::after { content: ""; position: absolute; right: 0; top: -.06em; width: .15em; height: .15em; transform: rotate(45deg); background: #f8cb7e; }
 .hanzi span { width: .18em; height: .18em; border: 1px solid #f5ce7d; transform: rotate(45deg); margin: 0 .61em; }
-.menu-options { margin-top: clamp(32px, 8.3dvh, 108px); }
+.menu-options { margin-top: clamp(32px, 6.5dvh, 108px); }
 .primary {
   width: min(73%, 336px); position: relative; display: inline-grid; place-items: center; aspect-ratio: 364/80;
   color: #381c0c; filter: drop-shadow(0 5px 18px #e888243d); vertical-align: top;
@@ -127,7 +122,7 @@ svg { display: block; overflow: visible; }
 .in-run .panorama { opacity: .10; }
 .in-run .panorama .stage-art { display: none; }
 .in-run .panorama::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#050d18a1,transparent 42%,#050b15a1); }
-.in-run .wanderer, .in-run .lantern-glow, .in-run .moon-glow { display: none; }
+.in-run .lantern-glow, .in-run .moon-glow { display: none; }
 .arena {
   --arena-w: min(75vw, 124dvh, 1680px); --arena-h: calc(var(--arena-w) * 2 / 3);
   --flank: calc((100vw - var(--arena-w)) / 2); --gap: calc((100dvh - var(--arena-h)) / 2);
@@ -155,7 +150,7 @@ svg { display: block; overflow: visible; }
 .navigation, .inventory { right: 0; }
 .inventory, .counters { bottom: calc(var(--gap) + 4.2dvh); }
 .portrait {
-  width: min(45%,10.5dvh); aspect-ratio: 1; background: center/98% no-repeat;
+  width: min(45%,10.5dvh); aspect-ratio: 1; background: center 14%/cover no-repeat;
   border-radius: 50%; border: 1px solid #d5ab6887; box-shadow: inset 0 0 22px #a485574c, 0 0 0 4px #e3b44d18;
 }
 .hearts { display: flex; gap: .25em; flex-wrap: wrap; width: 86%; justify-content: center; align-items: center; }
@@ -460,4 +455,13 @@ svg { display: block; overflow: visible; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.home .panorama { background:#05090e; }
+.home .panorama::before { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg,#02070fc7 0%,#030a106b 34%,transparent 54%),linear-gradient(0deg,#01050dca,transparent 22%); }
+.home .sky { background-size: cover; }
+.home .motes { z-index:2; }
+.home .wordmark { filter:drop-shadow(0 3px 2px #130e11) drop-shadow(0 0 16px #160902); }
+@media (max-aspect-ratio: 1/1) {
+  .home .stage-art { transform:translate(-70%,-1%); }
+  .home .panorama::before { background:linear-gradient(0deg,#03060a66,transparent 70%); }
 }

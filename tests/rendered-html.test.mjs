@@ -34,7 +34,7 @@ test("server-renders the Tearfall game shell", async () => {
   assert.match(html, /TEARFALL/);
   assert.match(html, /点亮提灯/);
   assert.match(html, /遗物图鉴/);
-  assert.match(html, /\/art\/citadel\.svg/);
+  assert.match(html, /\/scenes\/nightfall\.webp/);
   assert.match(html, /property="og:image"/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });

@@ -1,4 +1,8 @@
-import { ITEMS } from "../content";
+import { heroSprite } from "./heroes";
+import { heroIds } from "../campaign";
+import { bestiary } from "./bestiary";
+import { spellTextures } from "./spells";
+import { asset, ITEMS } from "../content";
 import { costume, guardian, moth, oracle, ram, vestments, wanderer, wisp } from "./actors";
 import { chamber, rock } from "./chambers";
 import { brazier, fx, gate, magicCircle } from "./magic";
@@ -10,7 +14,7 @@ export const DENSITY = 2;
 
 /** Shared by the Phaser cache and the contact-sheet / asset exporter. */
 export function illustrations(): Record<string, Illustration> {
-  const art: Record<string, Illustration> = { ...fx };
+  const art: Record<string, Illustration> = { ...fx, ...spellTextures(), ...bestiary() };
   art.offering = offering();
   for (const kind of ["start", "treasure", "boss"] as const) art["dais-" + kind] = dais(kind);
   for (let level = 1; level <= 3; level++) {
@@ -22,6 +26,10 @@ export function illustrations(): Record<string, Illustration> {
     for (let f = 0; f < 4; f++) art[`boss-${level}-${f}`] = guardian(level, f);
   }
   for (let f = 0; f < 4; f++) {
+    for (const id of heroIds) {
+      art[`hero-${id}-${f}`] = heroSprite(id,f);
+      art[`away-${id}-${f}`] = heroSprite(id,f,true);
+    }
     art[`player-${f}`] = wanderer(f);
     art[`back-${f}`] = wanderer(f, true);
     art[`fly-${f}`] = moth(f);
@@ -43,7 +51,7 @@ export function illustrations(): Record<string, Illustration> {
 export async function loadAtlas() {
   const entries = await Promise.all(Object.entries(illustrations()).map(async ([key, art]) => {
     const image = new Image();
-    image.src = dataImage(art, DENSITY);
+    image.src = dataImage(art, key.startsWith('terrain-') ? 1 : DENSITY);
     try {
       await image.decode();
     } catch {
@@ -58,5 +66,13 @@ export async function loadAtlas() {
     ctx.drawImage(image, 0, 0);
     return [key, canvas] as const;
   }));
-  return new Map(entries);
+  return new Map<string,HTMLCanvasElement>(entries);
+}
+
+// Load background plates off the critical path. The vector chamber is always usable.
+export async function loadPlate(name:string) {
+  const image = new Image();
+  image.src = asset("/scenes/"+name+".webp");
+  await image.decode();
+  return image;
 }

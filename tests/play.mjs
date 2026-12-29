@@ -5,14 +5,14 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
-const file = resolve("outputs/nocturne/TEARFALL.html");
+const file = resolve("outputs/ascension/TEARFALL.html");
 const url = new URL(process.env.GAME_URL || pathToFileURL(file));
 url.searchParams.set("e2e", "1");
 assert.ok(["localhost", "127.0.0.1", "[::1]", ""].includes(url.hostname), "Run against a local game");
 const edgePath = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const executablePath = process.env.BROWSER_PATH || (existsSync(edgePath) ? edgePath : undefined);
 const browser = await chromium.launch({ executablePath, headless: true });
-const out = "outputs/nocturne/qa";
+const out = "outputs/ascension/qa";
 await mkdir(out, { recursive: true });
 
 const errors = [];
