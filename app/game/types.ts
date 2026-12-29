@@ -9,7 +9,7 @@ export type GamePhase =
 
 export type RoomKind = "start" | "normal" | "treasure" | "boss";
 export type Direction = "north" | "south" | "west" | "east";
-export type EnemyKind = "fly" | "charger" | "shooter" | "boss" | "summon";
+export type EnemyKind = "fly" | "charger" | "shooter" | "boss" | "summon" | import("./art/bestiary").NewMob;
 
 export interface PlayerStats {
   maxHealth: number;

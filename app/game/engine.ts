@@ -682,6 +682,10 @@ class DungeonScene extends Phaser.Scene {
     if (!this.room) throw new Error("No active room for enemy spawn.");
     const id = `${this.room.id}-E${++this.room.enemySequence}`;
     const hpTable: Record<EnemyKind, number> = {
+      warden: 16 + this.floorNumber * 3,
+      spider: 5 + this.floorNumber * 1.1,
+      drake: 11 + this.floorNumber * 2,
+      witch: 9 + this.floorNumber * 1.8,
       fly: 4.5 + this.floorNumber * 1.4,
       charger: 9 + this.floorNumber * 2.5,
       shooter: 7 + this.floorNumber * 2,
