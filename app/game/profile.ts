@@ -202,7 +202,7 @@ export function recordStation(config: Expedition, stats: RunStats, won: boolean,
     if (won) {
       switch (config.kind) {
         case "story": if (stage < TOTAL && stage === config.stage) p.cleared.push(stage); break;
-        case "daily": p.daily.push(getDaily()); break;
+        case "daily": p.daily.push(config.day??getDaily()); break;
         case "endless": p.endless.push(stage); break;
         case "trial": p.trials.push(goal); break;
       }

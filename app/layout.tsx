@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import "./game/armory.css";
+import "./game/journey.css";
 import "./game/observatory.css";
 
 const title = "TEARFALL 泪渊 — 沉月圣堂";

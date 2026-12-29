@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GameBridge, initialSnapshot } from "./bridge";
-import { standard, type Expedition } from "./campaign";
-import { recordStation } from "./profile";
+import { TOTAL, getDaily, standard, type Expedition } from "./campaign";
+import { Journey } from "./Journey";
+import { readKit, saveKit } from "./kit";
+import { readProfile, recordStation } from "./profile";
 import { Armory } from "./Armory";
 import { Observatory } from "./Observatory";
 import { TouchControls } from "./Controls";
@@ -60,6 +62,7 @@ export default function GameClient() {
     queueMicrotask(() => {
       if (cancelled) return;
       setPrefs(saved);
+      setPlan(readKit());
       setBest(record);
       setCanFull(Boolean(document.fullscreenEnabled));
       setFull(Boolean(document.fullscreenElement));
@@ -139,12 +142,23 @@ export default function GameClient() {
       ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     void operation.catch(() => setCanFull(false));
   };
+  const prepare = (next:Expedition) => {
+    const day=next.kind==="daily"?getDaily():undefined;
+    setPlan({...next,day,stage:day!==undefined?day%TOTAL:next.stage});
+    setPanel("armory");
+  };
+  const chart = () => {
+    if(finished) setPlan({...snapshot.config, stage:snapshot.config.kind==="story"?readProfile().nextStage:snapshot.config.stage});
+    setPanel("journey");
+  };
   const begin = (seed?: string, config:Expedition = title ? standard : snapshot.config) => {
     close();
     audio.current?.unlock();
-    bridge.command({ type: "restart", seed, config });
+    const actual=seed??(config.kind==="daily"?"STAR-"+(config.day??getDaily()):undefined);
+    bridge.command({ type: "restart", seed:actual, config });
   };
   const home = () => {
+    if(snapshot.config.kind==="story")setPlan({...snapshot.config,stage:readProfile().nextStage});
     close();
     bridge.command({ type: "return-title" });
   };
@@ -167,7 +181,8 @@ export default function GameClient() {
         pause();
       } else if ((key === "enter" || key === " ") && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
-        if (phase === "title" || finished) begin();
+        if (phase === "title") chart();
+        else if (finished && snapshot.config.kind==="classic") begin();
       } else if (phase === "playing" && key.startsWith("arrow")) e.preventDefault();
     };
     window.addEventListener("keydown", keydown);
@@ -189,7 +204,11 @@ export default function GameClient() {
     {phase === "playing" && <TouchControls bridge={bridge} />}
     {title && <Title begin={() => begin()} open={open} ready={snapshot.ready} error={failure}
       muted={prefs.muted} toggleMute={toggleMute} full={full} toggleFull={toggleFull} canFull={canFull}/>}
-    {panel === "armory" ? <Armory initial={plan} close={close} depart={config=>{setPlan(config);begin(undefined,config);}}/> :
+    {panel === "journey" ? <Journey initial={plan} select={prepare} close={close}/> :
+      panel === "armory" ? <Armory initial={plan} close={()=>setPanel("journey")} depart={config=>{
+        if(config.kind==="daily"&&config.day!==getDaily()){setPanel("journey");return;}
+        saveKit(config);setPlan(config);begin(undefined,config);
+      }}/> :
       panel === "observatory" ? <Observatory close={close}/> :
       panel === "settings" ? <Settings preferences={prefs} change={change} close={close} full={full} canFull={canFull} toggleFull={toggleFull}/> :
       panel === "guide" ? <Guide close={close}/> :
@@ -200,7 +219,7 @@ export default function GameClient() {
         <button className="abandon" type="button" onClick={home}>确认返回标题</button>
       </Dialog> :
       phase === "paused" ? <Pause snapshot={snapshot} resume={pause} open={open}/> :
-      finished ? <Result snapshot={snapshot} restart={begin} home={home} best={best}/> : null}
+      finished ? <Result snapshot={snapshot} restart={begin} home={home} chart={chart} best={best}/> : null}
     {audioError && !prefs.muted && <button className="audio-error" type="button" onClick={() => {
       setAudioError(false);
       audio.current?.retry();

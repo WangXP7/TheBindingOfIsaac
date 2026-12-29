@@ -3,12 +3,13 @@ import { Icon, Corners, Primary, Rule } from "./Icons";
 import { asset, ITEMS, formatTime } from "./content";
 import { epilogue } from "./art/epilogue";
 import { dataImage } from "./art/vector";
-import { objectives, rules, type Station } from "./campaign";
+import { TOTAL, objectives, rules, type Expedition, type Station } from "./campaign";
+import { readProfile } from "./profile";
 import { Attributes, IconButton, MapView, relics } from "./Hud";
 import type { Preferences } from "./sound";
 import type { GameSnapshot } from "./types";
 
-export type Panel = "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
+export type Panel = "journey" | "armory" | "observatory" | "settings" | "collection" | "guide" | "abandon" | null;
 const dawn = dataImage(epilogue(true), 2);
 const dusk = dataImage(epilogue(false), 2);
 
@@ -55,8 +56,8 @@ export function Title({ begin, open, ready, error, muted, toggleMute, full, togg
         <span className="hanzi"><i/>泪<span/>渊<i/></span>
       </h1>
       <div className="menu-options">
-        <Primary testId="prepare" disabled={!ready && !error} onClick={error ? () => location.reload() : ()=>open("armory")}>
-          {error ? "重新加载" : ready ? "选择旅人" : "点亮提灯…"}
+        <Primary testId="prepare" disabled={!ready && !error} onClick={error ? () => location.reload() : ()=>open("journey")}>
+          {error ? "重新加载" : ready ? "踏上旅途" : "点亮提灯…"}
         </Primary>
         <div className="menu-links menu-modes">
           <button type="button" data-testid="start-button" disabled={!ready} onClick={begin}><Icon name="play"/>经典下潜</button>
@@ -184,10 +185,12 @@ export function Pause({ snapshot, resume, open }: {
   </Dialog>;
 }
 
-export function Result({ snapshot: s, restart, home, best }: {
-  snapshot: GameSnapshot; restart: (seed?: string) => void; home: () => void; best: number;
+export function Result({ snapshot: s, restart, home, chart, best }: {
+  snapshot: GameSnapshot; restart: (seed?: string, config?:Expedition) => void; chart:()=>void; home: () => void; best: number;
 }) {
   const won = s.phase === "won";
+  const reward=readProfile().lastReward;
+  const onward=won && (s.config.kind==="story" && s.config.stage<TOTAL-1 || s.config.kind==="endless");
   const label = s.mission?.outcome==="lost" ? s.mission.detail : won && s.mission ? "委托达成" : won ? "长夜破晓" : "提灯熄灭";
   return <Dialog name={label} testId={won ? "win-overlay" : "death-overlay"} crest={won ? dawn : dusk}>
     <div data-testid="run-stats" className={won ? "result win" : "result"}>
@@ -197,11 +200,14 @@ export function Result({ snapshot: s, restart, home, best }: {
         ["守卫", s.run.bossesDefeated], ["遗物", s.run.itemsCollected], ["受伤", s.run.damageTaken],
       ].map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       {!s.station && best > 0 && <p className="record">最快通关　{formatTime(best)}</p>}
+      {won&&reward>0&&<p className="record">首胜 · 获得 {reward} 星辉</p>}
       <p className="seed">{s.seed}</p>
     </div>
-    <Primary testId="restart-button" onClick={() => restart()}>新的旅程</Primary>
+    {onward?<Primary testId="continue" onClick={()=>restart(undefined,{...s.config,stage:s.config.stage+1})}>前往下一站</Primary>:
+      <Primary testId="restart-button" onClick={() => restart()}>{s.station?"再次挑战":"新的旅程"}</Primary>}
     <div className="menu-links">
-      <button type="button" onClick={() => restart(s.seed)}><Icon name="restart" />原路重试</button>
+      {s.station?<button type="button" data-testid="show-chart" onClick={chart}><Icon name="map"/>远征航图</button>:
+        <button type="button" onClick={() => restart(s.seed)}><Icon name="restart" />原路重试</button>}
       <i />
       <button type="button" onClick={home}><Icon name="home"/>返回标题</button>
     </div>
