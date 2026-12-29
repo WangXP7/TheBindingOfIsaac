@@ -190,6 +190,7 @@ export default function GameClient() {
       if (key === "m" && !form) toggleMute();
       if (key === "f" && !form) toggleFull();
       if (panel) return;
+      if (e.target instanceof HTMLButtonElement && (key===" "||key==="enter"))return;
       if(phase==="playing" && ["q","e"," ","1","2","3"].includes(key)) {
         e.preventDefault();
         bridge.command({type:"cast",slot:["q","e"," ","1","2","3"].indexOf(key)%3});
@@ -211,6 +212,7 @@ export default function GameClient() {
   return <main data-testid="game-root" data-phase={phase} className={`game-root${prefs.calm ? " calm" : ""}${title ? " home" : " in-run"}`}
     onPointerDownCapture={e => {
       audio.current?.unlock();
+      if(phase==="playing"&&e.target instanceof Element&&e.target.closest(".hud button, .mobile-controls button")) e.preventDefault();
       if (e.target instanceof Element && e.target.closest("button") && !e.target.closest(".mobile-controls")) {
         audio.current?.effect("select");
       }

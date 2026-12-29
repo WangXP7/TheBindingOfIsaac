@@ -62,6 +62,7 @@ export interface DoorSnapshot {
 export interface EnemySnapshot {
   role?: import("./encounter").Role;
   armor?: number;
+  frozenUntil?: number;
   id: string;
   x: number;
   y: number;

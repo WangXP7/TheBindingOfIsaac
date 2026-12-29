@@ -230,6 +230,8 @@ class DungeonScene extends Phaser.Scene {
   private castCount=0;
   private volley=0;
   private wardReady=0;
+  private cocoons:{x:number;y:number}[]=[];
+  private dirtyCombat=false;
   private get ward(){return !!this.config.cargo?.bag.sanctum && this.clock>=this.wardReady;}
   private combatRandom=new Random("init");
   private readonly bridge: GameBridge;
@@ -241,6 +243,7 @@ class DungeonScene extends Phaser.Scene {
   private floor: Floor | null = null;
   private room: Room | null = null;
   private stats: PlayerStats = { ...BASE_STATS };
+  private splitPenalty = 0;
   private run: RunStats = { ...EMPTY_RUN };
   private health = BASE_STATS.maxHealth;
   private inventory: Array<{ id: string; name: string; color: string }> = [];
@@ -442,8 +445,9 @@ class DungeonScene extends Phaser.Scene {
       this.toast = null;
       this.publish(true);
     } else {
-      this.publish(false);
+      this.publish(this.dirtyCombat);
     }
+    this.dirtyCombat=false;
   }
 
 
@@ -460,8 +464,9 @@ class DungeonScene extends Phaser.Scene {
         if (e) e.frozenUntil=Math.max(e.frozenUntil??0,this.clock+ms);
       },
       guard:ms=>{ this.invulnerableUntil=Math.max(this.invulnerableUntil,this.clock+ms); },
-      obstacle:(x,y)=>x<70||x>890||y<70||y>570||this.obstacles.some(o=>Math.abs(o.x-x)<47 && Math.abs(o.y-y)<42),
-      power: Math.min(3,1 + Math.max(0,this.stats.damage-3.5)*.09 + this.perks.spell + .18*(this.config.cargo?.bag.lens??0)),
+      obstacle:(x,y)=>this.obstacles.some(o=>Math.hypot(
+        Math.max(0,Math.abs(o.x-x)-31),Math.max(0,Math.abs(o.y-y)-26))<15),
+      power: Math.min(3,1 + Math.max(0,this.stats.damage+this.splitPenalty-3.5)*.09 + this.perks.spell + .18*(this.config.cargo?.bag.lens??0)),
       cue:id=>this.bridge.effect(id==="comet"?"step":id==="aegis"?"relic":id==="void"||id==="ghost"?"summon":"ring"),
     };
   }
@@ -469,10 +474,16 @@ class DungeonScene extends Phaser.Scene {
   private cast(slot:number) {
     if(this.phase!=="playing" || ![0,1,2].includes(slot) || this.cooldowns[slot]>0) return;
     const id=this.config.deck[slot];
+    // A dash directed straight into a wall is not an activation.
     this.castCount++;
     if(this.rule("echo") && this.castCount%3===0)this.echoes.push({at:this.clock+510,slot});
     this.cooldowns[slot]=this.cooldown(id);
-    this.casting.cast(id,this.ranks[slot],this.castContext());
+    if(!this.casting.cast(id,this.ranks[slot],this.castContext())){
+      this.cooldowns[slot]=0;
+      if(this.rule("echo") && this.castCount%3===0)this.echoes.pop();
+      this.castCount--;
+      return;
+    }
     this.publish(true);
   }
 
@@ -501,7 +512,7 @@ class DungeonScene extends Phaser.Scene {
     if(this.config.hero==="frost") {
       e.chill=(e.chill??0)+1;
       e.slowUntil=this.clock+840;
-      if(e.chill%4===0)e.frozenUntil=this.clock+(e.isBoss?180:700);
+      if(e.chill%4===0)e.frozenUntil=Math.max(e.frozenUntil??0,this.clock+(e.isBoss?180:700));
     }
     if(flare) {
       this.burst(x,y,0xff9433,12);
@@ -557,6 +568,7 @@ class DungeonScene extends Phaser.Scene {
     this.floorNumber = 1;
     this.combatRandom=new Random(this.seed+":combat");
     this.stats = extendedStats(this.config,this.perks);
+    this.splitPenalty=this.stats.damage*(Math.pow(.78,-(this.config.cargo?.bag.twin??0))-1);
     this.run = { ...EMPTY_RUN };
     this.health = Math.min(config.cargo?.hp??this.stats.maxHealth,this.stats.maxHealth);
     this.inventory = [];
@@ -621,6 +633,10 @@ class DungeonScene extends Phaser.Scene {
 
   private updateEncounter(dt:number) {
     if(!this.encounter||!this.room||!this.station) return;
+    // Add offshoots outside of the collision iterator and before testing for
+    // an empty wave. Delaying them until POST_UPDATE can grant a false win.
+    for(const at of this.cocoons)this.spawnEnemy("summon",at.x,at.y,"mob");
+    this.cocoons.length=0;
     const living=[...this.hostiles.values()];
     this.weather.update({
       player:this.player,time:this.clock,obstacles:this.obstacles,
@@ -993,7 +1009,7 @@ class DungeonScene extends Phaser.Scene {
       if (enemy.alive && enemy.sprite.active) enemy.sprite.clearTint();
     });
     if (enemy.hp <= 0) this.killEnemy(enemy);
-    this.publish(true);
+    this.dirtyCombat=true;
   }
 
   private killEnemy(enemy: Enemy): void {
@@ -1038,11 +1054,7 @@ class DungeonScene extends Phaser.Scene {
       this.encounter.fall(this.encounterEnemy(enemy));
       this.weather.fall(x,y,this.clock);
       if(this.rule("blight") && enemy.kind!=="summon" && !enemy.isBoss && this.run.kills%3===0 && this.hostiles.size<12){
-        // Spawning into the group during overlap iteration can skip a hit.
-        const room=this.room;
-        this.events.once(Phaser.Scenes.Events.POST_UPDATE,()=>{
-          if(this.phase==="playing" && this.room===room)this.spawnEnemy("summon",x,y,"mob");
-        });
+        this.cocoons.push({x,y});
       }
       return;
     }
@@ -1092,6 +1104,10 @@ class DungeonScene extends Phaser.Scene {
   private updateEnemies(time: number): void {
     for (const enemy of [...this.hostiles.values()]) {
       if (!enemy.alive || !enemy.sprite.active) continue;
+      if(enemy.kind==="charger" && enemy.state==="charge" && (enemy.slowUntil??0)>0 && time>=(enemy.slowUntil??0)){
+        enemy.sprite.setVelocity(enemy.aimX*315,enemy.aimY*315);
+        enemy.slowUntil=undefined;
+      }
       const sprite = enemy.sprite;
       const frame = (this.frame + Math.floor(enemy.phase)) % 4;
       const name = enemy.isBoss ? (this.station?"titan-"+this.station.boss:"boss-"+this.floorNumber) : enemy.kind;
@@ -1135,8 +1151,12 @@ class DungeonScene extends Phaser.Scene {
       } else {
         this.updateBoss(enemy, vector, time);
       }
-      if ((enemy.slowUntil??0)>time && !enemy.isBoss && (enemy.kind==="fly"||enemy.kind==="summon"||enemy.kind==="shooter")) {
-        sprite.setVelocity((sprite.body?.velocity.x??0)*.6,(sprite.body?.velocity.y??0)*.6);
+      if ((enemy.slowUntil??0)>time && !enemy.isBoss && enemy.role!=="pylon") {
+        // Chargers set dash velocity just once: never multiply a previously slowed
+        // vector every frame (the dash would decay to zero almost instantly).
+        if(enemy.kind==="charger" && enemy.state==="charge"){
+          sprite.setVelocity(enemy.aimX*189,enemy.aimY*189);
+        }else sprite.setVelocity((sprite.body?.velocity.x??0)*.6,(sprite.body?.velocity.y??0)*.6);
       }
       if (distance <= 15 + enemy.radius && time >= this.nextContact) {
         this.nextContact = time + 420;
@@ -1853,6 +1873,7 @@ class DungeonScene extends Phaser.Scene {
     this.run.itemsCollected += 1;
     if (id === "twin-moon" && this.stats.projectiles < 4) {
       this.stats.projectiles += 1;
+      this.splitPenalty+=this.stats.damage*.2;
       this.stats.damage *= .8;
     }
     if (id === "north-star") {
@@ -1993,6 +2014,8 @@ class DungeonScene extends Phaser.Scene {
     this.wardMarks?.destroy();
     this.wardMarks=undefined;
     this.echoes=[];
+    this.cocoons.length=0;
+    this.dirtyCombat=false;
     this.casting.clear();
     this.director.clear();
     for (const fx of this.transient) {
@@ -2198,7 +2221,7 @@ class DungeonScene extends Phaser.Scene {
         ...snapshot.room,
         enemies: [...this.enemyArchive.values()].map((enemy) => ({
           id: enemy.id,
-          kind: enemy.kind,role:enemy.role,armor:enemy.armor,
+          kind: enemy.kind,role:enemy.role,armor:enemy.armor,frozenUntil:enemy.frozenUntil,
           x: enemy.sprite.x,
           y: enemy.sprite.y,
           state: enemy.state,

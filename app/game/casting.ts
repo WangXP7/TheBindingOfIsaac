@@ -366,9 +366,10 @@ export class Casting {
         let end = from;
         for (let step = 1; step <= 55; step++) {
           const at = offset(from, heading, step * 3);
-          if (at.x < 69 || at.y < 69 || at.x > 891 || at.y > 571 || ctx.obstacle(at.x, at.y)) break;
+          if (at.x < 68.999 || at.y < 68.999 || at.x > 891.001 || at.y > 571.001 || ctx.obstacle(at.x, at.y)) break;
           end = at;
         }
+        if (distance(from,end)<3) return false;
         targets.push(end);
         ctx.player.setPosition(end.x, end.y);
         ctx.player.body?.reset(end.x,end.y);

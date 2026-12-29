@@ -75,7 +75,7 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
     </header>
     <section className="vitals">
       <div className="portrait" title={heroes[hero].title + " · " + heroes[hero].name} style={{ backgroundImage: `url("${asset("/scenes/"+hero+".webp")}"),url("${heads[hero]}")` }}/>
-      <div className={s.stats.maxHealth>10?"hearts long-hearts":"hearts"} data-testid="hud-health" aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
+      <div className={s.stats.maxHealth>10?"hearts long-hearts":"hearts"} data-testid="hud-health" role="meter" aria-valuemin={0} aria-valuemax={s.stats.maxHealth} aria-valuenow={s.health} aria-label={`生命 ${s.health}/${s.stats.maxHealth}`}>
         {Array.from({ length: Math.ceil(s.stats.maxHealth / 2) }, (_, i) =>
           <Heart key={i} amount={s.health - i * 2} />)}
       </div>
@@ -111,9 +111,19 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
         const ms=s.magic.cooldowns[i];
         const pct=ms/s.magic.maximum[i]*100;
         const key=["Q","E","空格"][i];
-        return <button data-testid={"cast-"+i} key={id} type="button" tabIndex={-1}
-          aria-label={spells[id][0]} title={key+" · "+spells[id][0]+"　"+spells[id][1]}
-          disabled={s.phase!=="playing"||ms>0} onClick={()=>cast(i)}
+        return <button data-testid={"cast-"+i} key={id} type="button"
+          aria-label={spells[id][0]+(ms>0?"，冷却还剩 "+Math.ceil(ms/1000)+" 秒":"，已就绪")} title={key+" · "+spells[id][0]+"　"+spells[id][1]}
+          disabled={s.phase!=="playing"||ms>0}
+          onPointerDown={e=>{
+            if(e.pointerType==="touch"||e.pointerType==="pen"){
+              e.preventDefault();
+              cast(i);
+            }
+          }}
+          onClick={e=>{
+            const pointer=(e.nativeEvent as PointerEvent).pointerType;
+            if(pointer!=="touch"&&pointer!=="pen")cast(i);
+          }}
           style={{color:spellColors[id],backgroundImage:`url("${icons[id]}")`}}>
           {ms>0 && <span style={{background:`conic-gradient(#04081cd9 ${pct}%, #0b102a80 0)`}}>{Math.ceil(ms/1000)}</span>}
           <b>{key}</b>

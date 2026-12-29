@@ -546,3 +546,17 @@ svg { display: block; overflow: visible; }
 .briefing b { color:var(--gold); margin-right:.6em; }
 .briefing p+p { margin-top:.7em; }
 @media(max-width:420px) { .pause-status:has(.briefing){flex-direction:column;} .pause-status .briefing{max-width:100%;} }
+.magic-belt button {touch-action:none; user-select:none; -webkit-touch-callout:none}
+@media (pointer:coarse) and (orientation:landscape),(max-height:520px) and (orientation:landscape) {
+  .hud .vitals{top:9dvh}
+  .hud .navigation{top:12dvh;height:17dvh}
+  .hud .inventory{top:30dvh;height:9.5dvh}
+  .hud .counters{top:26dvh;flex-direction:column;gap:.54em}
+  .hud .hearts{max-width:96%;gap:.18em}
+  .hud .heart{width:min(19%,5dvh)}
+}
+@media (orientation:portrait) and (max-width:365px) {
+ .offer-sheet > p:first-child{font-size:11px;letter-spacing:-.02em}
+ .modal-body:has(.offer-sheet){padding-inline:16px}
+}
+.resume-voyage:not(:disabled):active{transform:translate(-50%,2px)}

@@ -29,7 +29,8 @@ export const countBlessings=(cargo?:Cargo)=>Object.values(cargo?.bag??{}).reduce
 export function extendedStats(config:Expedition, perks=bonuses()) {
   const stats=battleStats(config.hero,config.level,perks);
   const bag=config.cargo?.bag??{};
-  stats.damage=Number(((stats.damage+.55*(bag.fury??0))*Math.pow(.78,bag.twin??0)).toFixed(2));
+  // Split shots lower bolt damage, not spell power. Round once for the HUD.
+  stats.damage=(stats.damage+.55*(bag.fury??0))*Math.pow(.78,bag.twin??0);
   stats.fireRate=Number((stats.fireRate+.45*(bag.tempo??0)).toFixed(2));
   stats.moveSpeed+=18*(bag.gale??0);
   stats.range+=44*(bag.gale??0);
