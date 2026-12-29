@@ -10,10 +10,12 @@ export interface Preferences {
 
 export const defaults: Preferences = { music: 70, effects: 62, muted: false, calm: false };
 export type Effect = "shot" | "hit" | "break" | "hurt" | "unlock" | "relic" | "charge" | "ring" | "summon" | "fall" | "win" | "select" | "step";
-type Track = "pilgrimage" | "bell";
+type Track = "pilgrimage" | "bell" | "wildwood" | "foundry";
 
 const tracks = {
   pilgrimage: { intro: .94, overlap: 2.85, end: 123.82 },
+  wildwood: { intro: .025, overlap: 4.5, end: 107.93 },
+  foundry: { intro: .022, overlap: 2.42, end: 107.6 },
   bell: { intro: .02, overlap: 1.5, end: 87.77 },
 };
 
@@ -78,7 +80,7 @@ export class Soundscape {
   private ending = false;
   private cueBuffer?: Promise<AudioBuffer | null>;
   private lastHit = 0;
-  private travelPosition = 0;
+  private travelPosition=new Map<Track,number>();
   private abort = new AbortController();
 
   constructor(private readonly onError: () => void) {}
@@ -125,8 +127,10 @@ export class Soundscape {
 
   sync(game: GameSnapshot) {
     const { phase, room } = game;
+    const theme=game.station?.region;
+    const journey=theme===undefined?"pilgrimage":theme%4===1?"wildwood":theme%4===3?"foundry":"pilgrimage";
     const track = phase === "dead" ? undefined :
-      room.kind === "boss" && room.status === "active" ? "bell" : "pilgrimage";
+      room.kind === "boss" && room.status === "active" ? "bell" : journey;
     const quiet = phase === "paused" || phase === "title" || phase === "loading";
     const ending = phase === "won";
     if (this.quiet !== quiet) {
@@ -138,7 +142,7 @@ export class Soundscape {
     this.wanted = track;
     if (!track) {
       this.fadeOut(.9);
-      this.travelPosition = 0;
+      this.travelPosition.clear();
     } else if (this.ctx) this.play(track);
   }
 
@@ -162,6 +166,9 @@ export class Soundscape {
       })
       .then(bytes => ctx.decodeAudioData(bytes))
       .then(buffer => prepareLoop(buffer, key));
+    // Keep only the current and most recently visited score decoded.
+    // A long stereo AudioBuffer is much larger than its compressed MP3.
+    for(const [prev] of this.buffers)if(prev!==this.active?.key)this.buffers.delete(prev);
     this.buffers.set(key, promise);
     return promise;
   }
@@ -181,11 +188,11 @@ export class Soundscape {
       gain.gain.value = 0;
       gain.gain.linearRampToValueAtTime(1, now + .68);
       source.connect(gain).connect(this.music!);
-      const offset = this.ending ? 74 : key === "pilgrimage" && this.travelPosition ? this.travelPosition : tracks[key].intro;
+      const offset = this.ending && key==="pilgrimage"?74 : this.travelPosition.get(key)??tracks[key].intro;
       source.start(now, offset);
       this.active = { key, gain, source, started: now - offset, start, end };
     }).catch(() => {
-      this.buffers.delete(key);
+      if(this.wanted===key)this.buffers.delete(key);
       if (!this.abort.signal.aborted && this.wanted === key) this.onError();
     });
   }
@@ -194,9 +201,9 @@ export class Soundscape {
     const v = this.active;
     if (!this.ctx || !v) return;
     const now = this.ctx.currentTime;
-    if (v.key === "pilgrimage") {
+    if (v.key !== "bell") {
       const elapsed = now - v.started;
-      this.travelPosition = elapsed < v.end ? elapsed : v.start + (elapsed - v.end) % (v.end - v.start);
+      this.travelPosition.set(v.key,elapsed < v.end ? elapsed : v.start + (elapsed - v.end) % (v.end - v.start));
     }
     v.gain.gain.cancelScheduledValues(now);
     v.gain.gain.setTargetAtTime(0, now, seconds / 5);

@@ -1,5 +1,7 @@
 import { heroSprite } from "./heroes";
 import { heroIds } from "../campaign";
+import { reliquary } from "./reliquary";
+import { atmosphere } from "./atmosphere";
 import { bestiary } from "./bestiary";
 import { spellTextures } from "./spells";
 import { asset, ITEMS } from "../content";
@@ -14,7 +16,7 @@ export const DENSITY = 2;
 
 /** Shared by the Phaser cache and the contact-sheet / asset exporter. */
 export function illustrations(): Record<string, Illustration> {
-  const art: Record<string, Illustration> = { ...fx, ...spellTextures(), ...bestiary() };
+  const art: Record<string, Illustration> = { ...fx, ...spellTextures(), ...bestiary(), ...reliquary(), ...atmosphere() };
   art.offering = offering();
   for (const kind of ["start", "treasure", "boss"] as const) art["dais-" + kind] = dais(kind);
   for (let level = 1; level <= 3; level++) {

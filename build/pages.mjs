@@ -32,7 +32,7 @@ const bundle = await build({
 const assets = {};
 const scenes = ["nightfall","tidehall","amethyst","crucible","verdant","ember","frost","storm","bloom"];
 for (const path of [...scenes.map(name=>"scenes/"+name+".webp"), "art/citadel.svg", "art/mark.svg", "art/overlook.svg", "art/tearfall.svg",
-  "art/wayfarer.svg", "audio/pilgrimage.mp3", "audio/foley.mp3", "audio/bell.mp3"]) {
+  "art/wayfarer.svg", "audio/pilgrimage.mp3", "audio/foley.mp3", "audio/bell.mp3", "audio/wildwood.mp3", "audio/foundry.mp3"]) {
   const bytes = readFileSync("public/" + path);
   put(path, bytes);
   assets["/" + path] = "./" + path + "?v=" + digest(bytes).slice(0, 12);

@@ -275,6 +275,8 @@ class DungeonScene extends Phaser.Scene {
   private candle!: Image;
   private hatch?: Image;
   private plate?: Image;
+  private shafts:Image[]=[];
+  private aura!:Image;
   private readonly backdrops = ["tidehall","amethyst","crucible","verdant"];
   private pickup: Pickup | null = null;
   private hatchPresent = false;
@@ -330,6 +332,7 @@ class DungeonScene extends Phaser.Scene {
     this.cameras.main.setZoom(this.resolution).centerOn(CX, CY);
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT);
     this.shadow = this.image(CX, CY, "shadow", 16).setVisible(false);
+    this.aura=this.image(CX,CY,"halo",14).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
     this.candle = this.image(CX, CY, "candle", 17).setVisible(false);
     this.solids = this.physics.add.staticGroup();
     this.enemies = this.physics.add.group();
@@ -535,6 +538,7 @@ class DungeonScene extends Phaser.Scene {
       this.player.setVisible(false).setActive(false);
       this.shadow.setVisible(false);
       this.candle.setVisible(false);
+      this.aura.setVisible(false);
       this.phase = "title";
       this.publish(true);
     }
@@ -562,6 +566,7 @@ class DungeonScene extends Phaser.Scene {
     this.lastPublish = 0;
     this.shadow.setVisible(true);
     this.candle.setVisible(true);
+    this.aura.setVisible(true);
     this.invulnerable = false;
     this.invulnerableUntil = this.perks.shield;
     this.nextShot = 0;
@@ -976,7 +981,14 @@ class DungeonScene extends Phaser.Scene {
     }
     enemy.hp = Math.max(0, enemy.hp - damage);
     this.bridge.effect("hit");
-    enemy.sprite.setTintFill(0xffe7b8);
+    enemy.sprite.setTint(0xffcda5,0xffe4bb,0xffb88f,0xffced1);
+    if(!this.bridge.reducedMotion && this.transient.size<144){
+      const flare=this.image(enemy.sprite.x,enemy.sprite.y-4,"impact-flare",34,.48)
+        .setAlpha(.83).setTint(0xffdda6).setRotation((this.clock%300)/100);
+      this.transient.add(flare);
+      this.tweens.add({targets:flare,alpha:0,scale:SCALE*(enemy.isBoss?1.65:1.22),duration:142,
+        onComplete:()=>this.releaseParticle(flare)});
+    }
     this.time.delayedCall(65, () => {
       if (enemy.alive && enemy.sprite.active) enemy.sprite.clearTint();
     });
@@ -1194,7 +1206,7 @@ class DungeonScene extends Phaser.Scene {
       enemy.warning = undefined;
       enemy.nextAction = time + Math.max(760, 1450 - this.floorNumber * 130);
       this.fireEnemyBullet(enemy.sprite.x, enemy.sprite.y, aim.x, aim.y, 235, 1);
-      enemy.sprite.setTintFill(0xffdfb0);
+      enemy.sprite.setTint(0xffdfb0);
       this.time.delayedCall(85, () => {
         if (enemy.alive && enemy.sprite.active) enemy.sprite.clearTint();
       });
@@ -1324,7 +1336,7 @@ class DungeonScene extends Phaser.Scene {
         }
         this.spawnEnemy("summon", x, y);
       }
-      sprite.setTintFill(0xf0a6ff);
+      sprite.setTint(0xf0a6ff);
       this.time.delayedCall(110, () => {
         if (boss.alive && sprite.active) sprite.clearTint();
       });
@@ -1377,7 +1389,7 @@ class DungeonScene extends Phaser.Scene {
     this.burst(this.player.x, this.player.y, 0xff7657, 8);
     if (!options?.bypassIFrames) this.invulnerableUntil = this.clock + 850;
     if (!this.bridge.reducedMotion) this.cameras.main.shake(100, 0.007);
-    this.player.setTintFill(0xff5c53);
+    this.player.setTint(0xff5c53);
     this.time.delayedCall(110, () => {
       if (this.player.active) this.player.clearTint();
     });
@@ -1529,7 +1541,8 @@ class DungeonScene extends Phaser.Scene {
       const side = count === 2 ? (index ? 8 : -8) : 0;
       const tear = this.tears
         .create(this.player.x + x * 20 - y * side, this.player.y + y * 20 + x * side,
-          this.appearance.includes("cracked-ampoule") ? "sunburst" : "tear")
+          this.appearance.includes("cracked-ampoule") ? "sunburst" : "bolt-"+this.config.hero)
+        .setRotation(angle)
         .setDepth(25)
         .setVelocity(x * this.stats.shotSpeed, y * this.stats.shotSpeed)
         .setData("startX", this.player.x)
@@ -1540,8 +1553,7 @@ class DungeonScene extends Phaser.Scene {
       if(this.rule("mirror"))tear.setBounce(1).setData("mirror",true);
       tear.setData("born",this.clock);
       if(flare)tear.setTint(0xffad47);
-      else if(this.config.hero==="bloom")tear.setTint(0x81ff91);
-      else if(this.config.hero==="storm")tear.setTint(0xef90ff);
+
       this.sizeBody(tear, 8);
       this.emit("projectile-fired", {
         roomId: this.room?.id,
@@ -1558,7 +1570,9 @@ class DungeonScene extends Phaser.Scene {
     for (const object of [...this.tears.getChildren()]) {
       const tear = object as Phaser.Physics.Arcade.Sprite;
       if (!tear.active) continue;
-      if (trail) this.wake(tear, this.appearance.includes("cracked-ampoule") ? 0xffc765 : 0x80fdff);
+      if (trail) this.wake(tear, this.appearance.includes("cracked-ampoule") ? 0xffc765 :
+        {ember:0xffb361,frost:0x80fdff,bloom:0x93ffbd,storm:0xbc89ff}[this.config.hero]);
+      if(tear.body)tear.rotation=Math.atan2(tear.body.velocity.y,tear.body.velocity.x);
       const x = (tear.getData("startX") as number | undefined) ?? tear.x;
       const y = (tear.getData("startY") as number | undefined) ?? tear.y;
       if (this.clock - tear.getData("born") > Math.max(1600, this.stats.range/this.stats.shotSpeed*1800) ||
@@ -1644,6 +1658,10 @@ class DungeonScene extends Phaser.Scene {
     body.prevFrame.copy(body.position);
   }
 
+  private get biome(){
+    return this.station ? this.station.region%4 : [0,2,3][this.floorNumber-1];
+  }
+
   private drawRoom(room: Room): void {
     const random = new Random(`${this.seed}:${room.id}:decor`);
     const key = this.station?regions[this.station.region][3]:this.backdrops[this.floorNumber-1];
@@ -1654,6 +1672,19 @@ class DungeonScene extends Phaser.Scene {
       const terrain=this.image(CX,CY,"terrain-"+regions[this.station.region][4],1);
       this.roomObjects.push(terrain.setDisplaySize(WIDTH,HEIGHT).setAlpha(.61));
     }
+    const shaftHue=[0x7acbff,0xffdf81,0xce8aff,0xff8b3c][this.biome];
+    this.shafts=[205,749].map((x,i)=>{
+      const beam=this.image(x,i?HEIGHT-153:153,"sun-shaft",3).setTint(shaftHue);
+      return beam.setFlip(false,i===1).setFlipX(i===1).setAlpha(.34).setBlendMode(Phaser.BlendModes.ADD);
+    });
+    this.roomObjects.push(...this.shafts);
+    const occupied=new Set(Array.from(room.neighbors,id=>directionBetween(room,this.floor!.rooms.get(id)!)));
+    const rotation=hashString(room.id)%2;
+    STEPS.forEach((step,i)=>{
+      if(occupied.has(step.direction))return;
+      const band=this.image(CX+step.dx*453,CY+step.dy*293,"frieze-"+this.biome+"-"+((rotation+i)%2),5);
+      this.roomObjects.push(band.setAngle(i*90).setAlpha(.89));
+    });
     this.braziers = sconces.map(([x, y]) => this.image(x, y - 14, "fire-" + this.floorNumber, 7));
     this.roomObjects.push(...this.braziers);
     if (room.kind !== "normal") {
@@ -1678,11 +1709,13 @@ class DungeonScene extends Phaser.Scene {
         this.roomObjects.push(chain);
       }
     }
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 32; i++) {
       const x = random.int(64, WIDTH - 64);
       const y = random.int(73, HEIGHT - 73);
-      const light = this.image(x, y, i % 5 === 0 ? "shine" : "wake", 4, random.int(13, 55) / 100);
-      light.setTint(i % 3 ? 0xffd588 : 0x8ffff7).setAlpha(.46).setData("y", y);
+      const petal=i%4===0;
+      const light=this.image(x,y,petal?"petal-"+this.biome:i%5===0?"shine":"wake",4,random.int(petal?37:16,65)/100);
+      if(!petal)light.setTint(i%3?0xffd588:shaftHue);
+      light.setAlpha(.42).setData("y",y).setData("x",x);
       this.particles.push(light);
       this.roomObjects.push(light);
     }
@@ -1732,9 +1765,10 @@ class DungeonScene extends Phaser.Scene {
       for(const p of rocksFor(this.station)){
         this.obstacles.push(p);
         this.addSolid(p.x,p.y,62,52);
-        this.roomObjects.push(this.image(p.x,p.y,"rock-"+this.floorNumber,8));
+        this.roomObjects.push(this.image(p.x,p.y,"cover-"+this.biome+"-"+((this.station.formation+this.obstacles.length)%3),8));
       }
     } else if (room.kind === "normal") {
+      const rotationSeed=hashString(room.id);
       const positions = random.shuffle([
         { x: 310, y: 225 },
         { x: 650, y: 225 },
@@ -1747,7 +1781,7 @@ class DungeonScene extends Phaser.Scene {
         const position = positions[index]!;
         this.obstacles.push(position);
         this.addSolid(position.x, position.y, 62, 52);
-        this.roomObjects.push(this.image(position.x, position.y, "rock-" + this.floorNumber, 8));
+        this.roomObjects.push(this.image(position.x,position.y,"cover-"+this.biome+"-"+((rotationSeed+index)%3),8));
       }
     }
   }
@@ -1880,6 +1914,8 @@ class DungeonScene extends Phaser.Scene {
     const { x, y } = this.player;
     const calm = this.bridge.reducedMotion;
     const pulse = calm ? 0 : Math.sin(time * .005);
+    const hue={ember:0xff9d42,frost:0x51ddff,storm:0xca71ff,bloom:0x7ceb87}[this.config.hero];
+    this.aura.setPosition(x,y+9).setTint(hue).setAlpha(.215+.043*pulse);
     this.shadow.setPosition(x, y + 27).setScale(SCALE * .87);
     this.candle.setVisible(this.config.hero==='ember').setPosition(x + (this.player.flipX ? -21 : 21), y + 14).setAlpha(.27 + pulse * .04);
     const nod = this.player.texture.key.endsWith("-1") || this.player.texture.key.endsWith("-3") ? -2 : 0;
@@ -1888,20 +1924,28 @@ class DungeonScene extends Phaser.Scene {
         .setRotation(this.player.rotation).setAlpha(this.player.alpha);
     }
     if (calm) return;
+    this.shafts.forEach((obj,i)=>{obj.alpha=.32+.12*Math.sin(time*.00097+i*2.6);obj.x=(i?749:205)+Math.cos(time*.00045+i)*13;});
     this.braziers.forEach((obj, i) => {
       const phase = time * .009 + i * 3.16;
       const scale = .96 + .05 * Math.sin(phase) + .073 * Math.cos(phase * 1.6);
       obj.setScale(SCALE, SCALE * scale).setRotation(Math.sin(phase) * .07);
     });
     this.particles.forEach((obj, i) => {
-      const phase = (time * .00025 + i * 1.75) % 1;
-      obj.y = obj.getData("y") - phase * 38;
-      obj.alpha = Math.sin(phase * Math.PI) * .58;
+      const phase = (time * (.00017+.000025*(i%6)) + i * 1.736) % 1;
+      const petal=i%4===0;
+      const bob=phase*Math.PI;
+      obj.alpha=Math.sin(bob)*(petal?.49:.59);
+      if(petal && this.biome===0){obj.setScale(SCALE*(.22+phase*.74));return;}
+      const leaf=petal && this.biome===1;
+      obj.y=obj.getData("y")+(phase-.5)*(leaf?97:petal?-110:-60);
+      obj.x=obj.getData("x")+Math.sin(bob*2+i)*(leaf?34:10);
+      if(petal)obj.rotation=leaf?bob*2:this.biome===2?bob:.28*Math.sin(i+bob);
     });
     this.hatch?.setScale(SCALE * (1 + pulse * .04));
   }
 
   private wake(sprite: Actor, tint: number) {
+    if(this.transient.size>158)return;
     const light = this.image(sprite.x, sprite.y, "wake", 23).setTint(tint).setAlpha(.72);
     this.transient.add(light);
     this.tweens.add({ targets: light, scale: .08, alpha: 0, duration: 170,
@@ -1921,7 +1965,7 @@ class DungeonScene extends Phaser.Scene {
 
   private burst(x: number, y: number, tint: number, count: number) {
     if (this.bridge.reducedMotion) return;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count && this.transient.size<205; i++) {
       const angle = i * 2.4 + (x + y) * .01;
       const radius = Phaser.Math.Between(12, 30 + count);
       const fleck = this.image(x, y, i % 3 === 0 ? "shine" : "shard", 34, .84);
@@ -1962,6 +2006,7 @@ class DungeonScene extends Phaser.Scene {
     }
     this.hatch = undefined;
     this.braziers = [];
+    this.shafts = [];
     this.obstacles = [];
     this.particles = [];
     this.hostiles.clear();
