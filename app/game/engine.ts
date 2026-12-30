@@ -2321,7 +2321,7 @@ class DungeonScene extends Phaser.Scene {
         ...snapshot.room,
         enemies: [...this.enemyArchive.values()].map((enemy) => ({
           id: enemy.id,
-          kind: enemy.kind,role:enemy.role,armor:enemy.armor,frozenUntil:enemy.frozenUntil,
+          kind: enemy.kind,role:enemy.role,elite:enemy.elite,armor:enemy.armor,frozenUntil:enemy.frozenUntil,
           x: enemy.sprite.x,
           y: enemy.sprite.y,
           state: enemy.state,
