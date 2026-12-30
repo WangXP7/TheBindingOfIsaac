@@ -10,6 +10,9 @@ function upstreamRequest(request: Request): Request {
   const path = incoming.pathname.replace(/^\/+/, "");
   const target = new URL(path, UPSTREAM);
   target.search = incoming.search;
+  if (!path || path === "index.html" || path === "release.json") {
+    target.searchParams.set("__stable", String(Date.now()));
+  }
   return new Request(target, request);
 }
 
@@ -26,6 +29,11 @@ const worker = {
       const headers = new Headers(response.headers);
       headers.set("X-Game-Source", "github-pages-main");
       headers.set("X-Game-Public-URL", "tearfall.yqbros.chatgpt.site");
+      if (!new URL(request.url).pathname.replace(/^\/+/, "") ||
+          ["index.html", "release.json"].includes(new URL(request.url).pathname.replace(/^\/+/, ""))) {
+        headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        headers.delete("Expires");
+      }
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
