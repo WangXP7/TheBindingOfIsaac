@@ -102,6 +102,7 @@ type EnemyState = "idle" | "windup" | "charge" | "cooldown";
 
 interface Enemy {
   role?: Role;
+  elite?: boolean;
   armor?: number;
   id: string;
   kind: EnemyKind;
@@ -717,6 +718,10 @@ class DungeonScene extends Phaser.Scene {
         ink.lineStyle(1,0xe9ffff,.75).strokeCircle(x,y,r+3);
         ink.fillStyle(0x8be6ff,.08).fillCircle(x,y,r);
       }
+      if(e.elite) {
+        ink.lineStyle(2,0xffd66e,.95).strokeCircle(x,y,e.radius+14);
+        ink.fillStyle(0xffd66e,.95).fillTriangle(x,y-e.radius-20,x-5,y-e.radius-12,x+5,y-e.radius-12);
+      }
       if(e.isBoss||e.hp>=e.maxHp&&e.role!=="mark"&&e.role!=="pylon")continue;
       const w=e.role==="mark"||e.role==="pylon"?48:30;
       const top=y+e.radius+12;
@@ -976,7 +981,8 @@ class DungeonScene extends Phaser.Scene {
       role==="runner"?6:role==="mark"?48+tier*5:role==="pylon"?58+tier*6:
       kind==="boss"?410+tier*58:hpTable[kind]*(1+.09*tier);
     const depth=this.config.kind==="endless"?1+Math.min(4,this.config.stage*.041):1;
-    const hp = base * depth * (this.config.level==="relaxed"?.74:this.config.level==="heroic"?1.33:1);
+    const elite = !!this.station && kind !== "boss" && kind !== "summon" && tier >= 3 && this.room.enemySequence % 5 === 0;
+    const hp = base * depth * (elite ? 1.52 : 1) * (this.config.level==="relaxed"?.74:this.config.level==="heroic"?1.33:1);
     const sprite = this.enemies
       .create(x, y, texture + "-0")
       .setDepth(kind === "boss" ? 22 : 20)
@@ -988,7 +994,7 @@ class DungeonScene extends Phaser.Scene {
     this.sizeBody(sprite, radius);
     if(role==="pylon")sprite.setVisible(false).setImmovable(true).setPushable(false);
     const enemy: Enemy = {
-      id,role, armor:this.station?.route===3 && (role==="mark" || role==="boss" || role==="pylon" || this.room.enemySequence%4===1) ? 9+tier : 0,
+      id,role,elite, armor:(elite ? 10 + tier * 2 : 0) + (this.station?.route===3 && (role==="mark" || role==="boss" || role==="pylon" || this.room.enemySequence%4===1) ? 9+tier : 0),
       kind,
       hp,
       maxHp: hp,
@@ -1157,6 +1163,7 @@ class DungeonScene extends Phaser.Scene {
       if (this.comboPulseUntil > time && enemy.chill && enemy.chill % 4 === 0) {
         sprite.setTint(0xe9fbff);
       }
+      if (enemy.elite && this.comboPulseUntil <= time) sprite.setTint(0xffd66e);
       if(enemy.role==="runner") {
         const heading=normalized(CX-sprite.x,CY-sprite.y);
         const speed=42+(this.station?.tier??0)*2;
