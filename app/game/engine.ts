@@ -128,6 +128,8 @@ interface Enemy {
   frozenUntil?:number;
   slowUntil?:number;
   chill?:number;
+  /** Last atlas frame applied. Avoids re-binding the same texture every tick. */
+  textureKey?: string;
 }
 
 interface DoorRuntime {
@@ -269,6 +271,9 @@ class DungeonScene extends Phaser.Scene {
    * render/physics helpers and are never used to decide if a room is clear.
    */
   private readonly hostiles = new Map<string, Enemy>();
+  // Reused views for hot combat paths. Phaser's group/map iterators are cheap,
+  // while spreading them every frame creates avoidable garbage during swarms.
+  private readonly hostileView: Enemy[] = [];
   private readonly enemyArchive = new Map<string, Enemy>();
   private readonly doors = new Map<Direction, DoorRuntime>();
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
@@ -276,6 +281,7 @@ class DungeonScene extends Phaser.Scene {
   private braziers: Image[] = [];
   private particles: Image[] = [];
   private transient = new Set<Image>();
+  private combatLabels = new Set<Phaser.GameObjects.Text>();
   private shadow!: Image;
   private candle!: Image;
   private hatch?: Image;
@@ -302,6 +308,10 @@ class DungeonScene extends Phaser.Scene {
   private nextContact = 0;
   private comboPulseUntil = 0;
   private hitStreak = 0;
+  private comboCount = 0;
+  private comboUntil = 0;
+  private frameBudget = 1;
+  private frameTimeEma = 16.7;
   private lastPublish = 0;
   private toast: GameSnapshot["toast"] = null;
   private toastSequence = 0;
@@ -426,6 +436,10 @@ class DungeonScene extends Phaser.Scene {
 
   update(_now: number, delta: number): void {
     if (this.phase !== "playing") return;
+    // Keep the battlefield responsive on integrated GPUs. The simulation is
+    // unchanged, while decorative particles adapt to the measured frame time.
+    this.frameTimeEma = this.frameTimeEma * .94 + Math.min(delta, 80) * .06;
+    this.frameBudget = this.frameTimeEma > 28 ? .48 : this.frameTimeEma > 21 ? .72 : 1;
     this.clock += Math.min(delta, 80);
     const time = this.clock;
     this.frame = Math.floor(time / 112) % 4;
@@ -446,6 +460,7 @@ class DungeonScene extends Phaser.Scene {
     this.updateProjectiles();
     this.updatePickup(time);
     this.updateAppearance(time);
+    if (this.comboCount && time >= this.comboUntil) this.comboCount = 0;
     this.checkDoors(time);
     this.checkHatch();
     if (this.toast && time >= this.toastEnd) {
@@ -460,10 +475,12 @@ class DungeonScene extends Phaser.Scene {
 
   private castContext(): CastContext {
     const { shootX, shootY, moveX, moveY } = this.inputState;
+    this.hostileView.length = 0;
+    for (const enemy of this.hostiles.values()) this.hostileView.push(enemy);
     return {
       time:this.clock, player:this.player,
-      enemies:[...this.hostiles.values()],
-      bullets:[...this.enemyBullets.getChildren()] as Actor[],
+      enemies:this.hostileView,
+      bullets:this.enemyBullets.getChildren() as Actor[],
       aim:{x:shootX,y:shootY}, move:{x:moveX,y:moveY},
       damage:(id,n)=>this.damageEntity(id,n),
       freeze:(id,ms)=>{
@@ -552,6 +569,19 @@ class DungeonScene extends Phaser.Scene {
     }
     this.damageEntity(id,amount);
     this.hitStreak += 1;
+    this.comboCount = this.clock <= this.comboUntil ? this.comboCount + 1 : 1;
+    this.comboUntil = this.clock + 1180;
+    if (this.comboCount >= 8) {
+      this.comboCount = 0;
+      this.comboPulseUntil = this.clock + 720;
+      this.bridge.effect("ring");
+      this.burst(x, y, 0xffd36e, 16);
+      for (const other of [...this.hostiles.values()]) {
+        if (other !== e && Math.hypot(other.sprite.x - x, other.sprite.y - y) < 128) {
+          this.damageEntity(other.id, Math.max(1, amount * .24));
+        }
+      }
+    }
     if (this.inventory.some(i=>i.id==="ember-seed") && this.hitStreak % 4 === 0) {
       this.burst(x,y,0xffb34c,12);
       for (const other of [...this.hostiles.values()]) {
@@ -1037,6 +1067,7 @@ class DungeonScene extends Phaser.Scene {
       this.burst(enemy.sprite.x,enemy.sprite.y,0x8affff,enemy.armor?3:12);
     }
     enemy.hp = Math.max(0, enemy.hp - damage);
+    this.damageLabel(enemy.sprite.x, enemy.sprite.y - enemy.radius - 8, damage, enemy.armor !== undefined && enemy.armor > 0);
     this.bridge.effect("hit");
     enemy.sprite.setTint(0xffcda5,0xffe4bb,0xffb88f,0xffced1);
     if(!this.bridge.reducedMotion && this.transient.size<144){
@@ -1143,7 +1174,7 @@ class DungeonScene extends Phaser.Scene {
   }
 
   private updateEnemies(time: number): void {
-    for (const enemy of [...this.hostiles.values()]) {
+    for (const enemy of this.hostiles.values()) {
       if (!enemy.alive || !enemy.sprite.active) continue;
       if(enemy.kind==="charger" && enemy.state==="charge" && (enemy.slowUntil??0)>0 && time>=(enemy.slowUntil??0)){
         enemy.sprite.setVelocity(enemy.aimX*315,enemy.aimY*315);
@@ -1152,7 +1183,11 @@ class DungeonScene extends Phaser.Scene {
       const sprite = enemy.sprite;
       const frame = (this.frame + Math.floor(enemy.phase)) % 4;
       const name = enemy.isBoss ? (this.station?"titan-"+this.station.boss:"boss-"+this.floorNumber) : enemy.kind;
-      sprite.setTexture(name + "-" + (this.bridge.reducedMotion ? 0 : frame));
+      const textureKey = name + "-" + (this.bridge.reducedMotion ? 0 : frame);
+      if (enemy.textureKey !== textureKey) {
+        sprite.setTexture(textureKey);
+        enemy.textureKey = textureKey;
+      }
       enemy.shadow.setPosition(sprite.x, sprite.y + enemy.radius * 1.12);
       if (enemy.warning) {
         enemy.warning.setPosition(sprite.x, sprite.y);
@@ -1670,7 +1705,7 @@ class DungeonScene extends Phaser.Scene {
   private updateProjectiles(): void {
     const trail = !this.bridge.reducedMotion && this.clock >= this.nextWake;
     if (trail) this.nextWake = this.clock + 36;
-    for (const object of [...this.tears.getChildren()]) {
+    for (const object of this.tears.getChildren()) {
       const tear = object as Phaser.Physics.Arcade.Sprite;
       if (!tear.active) continue;
       if (trail) this.wake(tear, this.appearance.includes("cracked-ampoule") ? 0xffc765 :
@@ -1683,7 +1718,7 @@ class DungeonScene extends Phaser.Scene {
         this.impact(tear);
       }
     }
-    for (const object of [...this.enemyBullets.getChildren()]) {
+    for (const object of this.enemyBullets.getChildren()) {
       const bullet = object as Phaser.Physics.Arcade.Sprite;
       if (trail && bullet.active) this.wake(bullet, 0xff434e);
       const born = (bullet.getData("born") as number | undefined) ?? this.clock;
@@ -2094,6 +2129,21 @@ class DungeonScene extends Phaser.Scene {
     obj.destroy();
   }
 
+  private damageLabel(x:number, y:number, amount:number, armored:boolean) {
+    if (this.bridge.reducedMotion || this.combatLabels.size >= 48 * this.frameBudget) return;
+    const label = this.add.text(x, y, Math.max(1, Math.round(amount)).toString(), {
+      color: armored ? "#9eeaff" : "#ffe3a1",
+      fontFamily: "Georgia, serif",
+      fontSize: armored ? "13px" : "15px",
+      fontStyle: "bold",
+      stroke: "#111827",
+      strokeThickness: 3,
+    }).setOrigin(.5, 1).setDepth(45).setScale(SCALE);
+    this.combatLabels.add(label);
+    this.tweens.add({ targets: label, y: y - 25, alpha: 0, duration: 520, ease: "Cubic.easeOut",
+      onComplete: () => { this.combatLabels.delete(label); label.destroy(); } });
+  }
+
   private impact(tear: Actor) {
     if (!tear.active) return;
     this.burst(tear.x, tear.y, 0x91fff3, 3);
@@ -2102,7 +2152,8 @@ class DungeonScene extends Phaser.Scene {
 
   private burst(x: number, y: number, tint: number, count: number) {
     if (this.bridge.reducedMotion) return;
-    for (let i = 0; i < count && this.transient.size<205; i++) {
+    const cap = Math.max(48, Math.floor(205 * this.frameBudget));
+    for (let i = 0; i < count && this.transient.size<cap; i++) {
       const angle = i * 2.4 + (x + y) * .01;
       const radius = Phaser.Math.Between(12, 30 + count);
       const fleck = this.image(x, y, i % 3 === 0 ? "shine" : "shard", 34, .84);
@@ -2139,6 +2190,8 @@ class DungeonScene extends Phaser.Scene {
       fx.destroy();
     }
     this.transient.clear();
+    for (const label of this.combatLabels) { this.tweens.killTweensOf(label); label.destroy(); }
+    this.combatLabels.clear();
     for (const enemy of this.hostiles.values()) {
       enemy.warning?.destroy();
       enemy.shadow.destroy();
