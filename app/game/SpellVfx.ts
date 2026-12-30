@@ -113,6 +113,23 @@ class Score {
     }), 23, this.tint, true);
   }
 
+  /** A crisp focal glyph makes the damage moment readable in a crowded room. */
+  private impactGlyph(at: Point, size: number, delay = 0, tint = this.tint) {
+    if (this.calm) return;
+    this.add("burst", delay, 360, p => ({
+      ...at,
+      w: size * (.18 + .82 * swell(clamp(p * 1.8))) * (1 - .18 * p),
+      angle: p * 1.4,
+      alpha: .9 * flare(p, .08, .7),
+    }), 18, tint, true);
+    this.add("flash", delay + 28, 250, p => ({
+      ...at,
+      w: size * (.45 + .55 * swell(p)),
+      angle: -p * .8,
+      alpha: .56 * flare(p, .06, .82),
+    }), 19, tint, true);
+  }
+
   private motes(at: Point, radius: number, count: number, delay = 0, inward = false) {
     if (this.calm) return;
     for (let i = 0; i < count; i++) {
@@ -188,6 +205,7 @@ class Score {
       this.lance(prev, at, "arc", 62 + this.rank * 4, delay, 450);
       this.flash(at, 138, delay + 56);
       this.wave(at, 55, delay + 52, 340);
+      this.impactGlyph(at, 82, delay + 44);
       if (!this.calm && i % 2 === 0) this.motes(at, 68, 4, delay);
     });
   }
@@ -343,6 +361,7 @@ class Score {
         }), 17, [0xffaaa3, 0x7dffdb, 0xb6beff][i], true);
       }
       this.flash(at, 112, 82);
+      this.impactGlyph(at, 72, 92, [0xffaaa3, 0x7dffdb, 0xb6beff][i]);
     });
     this.motes(from, 113, 10);
   }
@@ -373,6 +392,7 @@ class Score {
     const { angle } = rayTo(from, end);
     this.lance(from, end, "trail", 85, 0, 448);
     this.seal(end, 62, 50, 465);
+    this.impactGlyph(end, 112, 88, 0x9dfff6);
     if (this.calm) return;
     this.wave(from, 78, 0, 340);
     this.wave(end, 88, 80, 411);
@@ -392,6 +412,7 @@ class Score {
     if (!this.calm) {
       this.wave(end, 76, 620, 430, true);
       this.flash(end, 104, 645);
+      this.impactGlyph(end, 96, 638, 0xffb4e9);
     }
   }
 

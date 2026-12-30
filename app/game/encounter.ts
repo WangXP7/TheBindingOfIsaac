@@ -296,10 +296,16 @@ export class Encounter {
 
   private pressure(ctx: EncounterContext, cap = 3, interval = 3700) {
     const s = this.station;
-    const limit = cap + (s.route === 1 || s.route === 3 ? 1 : 0);
+    // Encounters have a readable opening, then build pressure in two steps.
+    // This keeps the first approach approachable while making late objectives
+    // feel like a deliberate escalation instead of a flat spawn loop.
+    const progress = clamp(this.elapsed / Math.max(1, this.total * 1000), 0, 1);
+    const acceleration = progress > .82 ? .66 : progress > .56 ? .78 : progress > .28 ? .9 : 1;
+    const limit = cap + (s.route === 1 || s.route === 3 ? 1 : 0) +
+      (progress > .62 ? 1 : 0) + (progress > .88 ? 1 : 0);
     if (this.elapsed < this.nextSpawn || this.occupied(ctx) >= limit) return;
     this.gate(ctx);
-    this.nextSpawn = this.elapsed + interval - s.tier * 150;
+    this.nextSpawn = this.elapsed + Math.max(1450, (interval - s.tier * 150) * acceleration);
   }
 
   private purge(ctx: EncounterContext) {
@@ -350,7 +356,8 @@ export class Encounter {
     for (let i = this.progress; i < Math.min(this.total, this.progress + 3); i++) {
       this.mark("rune", this.route[i], 41, i === this.progress, 0, String(i + 1));
     }
-    this.detail = "按顺序踏上第 " + (this.progress + 1) + " 枚符文";
+    this.detail = "按顺序踏上第 " + (this.progress + 1) + " 枚符文" +
+      (this.elapsed > this.total * 1000 * .56 ? " · 增援正在加速" : "");
     this.pressure(ctx, 4, 3400);
   }
 
@@ -448,7 +455,8 @@ export class Encounter {
         ctx.fire(x, y, horizontal ? sign : 0, horizontal ? 0 : sign, 130 + s.tier * 9);
       }
       this.attack++;
-      this.nextAttack = this.elapsed + 2890 - s.tier * 130;
+      const ramp = this.elapsed / Math.max(1, this.total * 1000) > .58 ? .78 : 1;
+      this.nextAttack = this.elapsed + Math.max(1680, (2890 - s.tier * 130) * ramp);
     }
     if (this.elapsed >= this.nextStorm && left > 1450) {
       this.impacts.push({ x: ctx.player.x, y: ctx.player.y, at: this.elapsed });

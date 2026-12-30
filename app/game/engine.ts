@@ -130,6 +130,8 @@ interface Enemy {
   chill?:number;
   /** Last atlas frame applied. Avoids re-binding the same texture every tick. */
   textureKey?: string;
+  healthBar?: Phaser.GameObjects.Graphics;
+  eliteAura?: Image;
 }
 
 interface DoorRuntime {
@@ -1050,6 +1052,11 @@ class DungeonScene extends Phaser.Scene {
       phase: (hashString(`${id}:phase`) % 628) / 100,
       bossCycle: this.floorNumber - 1,
     };
+    if (enemy.elite || enemy.isBoss) {
+      enemy.healthBar = this.add.graphics().setDepth(34);
+      if (enemy.elite) enemy.eliteAura = this.image(x, y, "halo", 19, .66)
+        .setTint(0xffd36e).setAlpha(.26).setBlendMode(Phaser.BlendModes.ADD);
+    }
     this.hostiles.set(id, enemy);
     if (this.testing || enemy.isBoss) this.enemyArchive.set(id, enemy);
     return enemy;
@@ -1115,6 +1122,8 @@ class DungeonScene extends Phaser.Scene {
     const y = enemy.sprite.y;
     enemy.shadow.destroy();
     enemy.warning?.destroy();
+    enemy.healthBar?.destroy();
+    enemy.eliteAura?.destroy();
     enemy.sprite.disableBody(true, true);
     if (!this.testing && !enemy.isBoss) {
       // Mutating an Arcade group while its overlaps are being iterated can
@@ -1197,6 +1206,12 @@ class DungeonScene extends Phaser.Scene {
         enemy.warning.setPosition(sprite.x, sprite.y);
         enemy.warning.alpha = this.bridge.reducedMotion ? .86 : .75 + Math.sin(time * .023) * .21;
       }
+      if (enemy.eliteAura) {
+        const pulse = this.bridge.reducedMotion ? 1 : 1 + Math.sin(time * .008 + enemy.phase) * .08;
+        enemy.eliteAura.setPosition(sprite.x, sprite.y + 2).setScale(SCALE * pulse);
+        enemy.eliteAura.setAlpha(.2 + (enemy.state === "windup" ? .18 : 0) + Math.sin(time * .006 + enemy.phase) * .04);
+      }
+      if (enemy.healthBar) this.paintEnemyHealth(enemy, time);
       const vector = normalized(this.player.x - sprite.x, this.player.y - sprite.y);
       const distance = Phaser.Math.Distance.Between(
         sprite.x,
@@ -1247,6 +1262,20 @@ class DungeonScene extends Phaser.Scene {
         this.damagePlayer(enemy.isBoss ? 2 : 1);
         if (this.phase !== "playing") break;
       }
+    }
+  }
+
+  private paintEnemyHealth(enemy: Enemy, time: number): void {
+    const bar = enemy.healthBar;
+    if (!bar || !enemy.sprite.active) return;
+    const width = enemy.isBoss ? 86 : 48;
+    const ratio = Math.max(0, Math.min(1, enemy.hp / Math.max(1, enemy.maxHp)));
+    bar.clear();
+    bar.fillStyle(0x07101b, .82).fillRoundedRect(enemy.sprite.x - width / 2 - 1, enemy.sprite.y - enemy.radius - 12, width + 2, 6, 2);
+    bar.fillStyle(enemy.isBoss ? 0xff705f : 0xffc65f, .94).fillRoundedRect(enemy.sprite.x - width / 2, enemy.sprite.y - enemy.radius - 11, width * ratio, 4, 1);
+    if (enemy.elite && !this.bridge.reducedMotion) {
+      bar.lineStyle(1, 0xffe3a0, .45 + Math.sin(time * .01 + enemy.phase) * .2)
+        .strokeRoundedRect(enemy.sprite.x - width / 2 - 2, enemy.sprite.y - enemy.radius - 13, width + 4, 8, 3);
     }
   }
 
@@ -2199,6 +2228,8 @@ class DungeonScene extends Phaser.Scene {
     for (const enemy of this.hostiles.values()) {
       enemy.warning?.destroy();
       enemy.shadow.destroy();
+      enemy.healthBar?.destroy();
+      enemy.eliteAura?.destroy();
     }
     this.hatch = undefined;
     this.braziers = [];
