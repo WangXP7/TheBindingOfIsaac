@@ -1278,6 +1278,15 @@ class DungeonScene extends Phaser.Scene {
       boss.secondWind = true;
       this.burst(boss.sprite.x, boss.sprite.y, color(FLOORS[this.floorNumber - 1].light), 24);
       this.bridge.effect("ring");
+      // The phase transition changes the room's rhythm: the next action is
+      // immediate, so the player must react to the new pattern instead of
+      // receiving a long free cooldown after the second wind.
+      boss.nextAction = time + 180;
+      if ((this.station?.boss ?? this.floorNumber - 1) === 2) {
+        for (const side of [-1, 1]) {
+          this.fireEnemyBullet(boss.sprite.x, boss.sprite.y, side, .32 * side, 245, 1);
+        }
+      }
     }
     if (boss.echo && time >= boss.echo.time) {
       this.fireRing(boss, boss.echo.count, boss.echo.angle, 154);
