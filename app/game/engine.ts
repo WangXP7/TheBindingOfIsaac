@@ -1852,6 +1852,25 @@ class DungeonScene extends Phaser.Scene {
         this.addSolid(p.x,p.y,62,52);
         this.roomObjects.push(this.image(p.x,p.y,"cover-"+this.biome+"-"+((this.station.formation+this.obstacles.length)%3),8));
       }
+      // Late routes alter the room's physical grammar, not only its tint:
+      // tide adds staggered breakwater cover, mirror adds a central split, and
+      // tempest creates offset pylons that make diagonal dodges meaningful.
+      if (this.station.route === 1) {
+        for (const p of [{x:390,y:190},{x:570,y:450}]) {
+          this.obstacles.push(p); this.addSolid(p.x,p.y,54,108);
+          this.roomObjects.push(this.image(p.x,p.y,"cover-"+this.biome+"-1",8).setAngle(90));
+        }
+      } else if (this.station.route === 2) {
+        for (const p of [{x:480,y:178},{x:480,y:462}]) {
+          this.obstacles.push(p); this.addSolid(p.x,p.y,92,42);
+          this.roomObjects.push(this.image(p.x,p.y,"cover-"+this.biome+"-2",8));
+        }
+      } else if (this.station.route === 3) {
+        for (const p of [{x:280,y:320},{x:680,y:320}]) {
+          this.obstacles.push(p); this.addSolid(p.x,p.y,42,126);
+          this.roomObjects.push(this.image(p.x,p.y,"cover-"+this.biome+"-0",8).setAngle(90));
+        }
+      }
     } else if (room.kind === "normal") {
       const rotationSeed=hashString(room.id);
       const positions = random.shuffle([
