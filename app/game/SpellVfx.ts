@@ -93,7 +93,7 @@ class Score {
     this.add("rose", delay, duration, p => ({
       ...at, w: radius * 2.24 * (this.calm ? 1 : .54 + .46 * swell(clamp(p * 3))),
       angle: this.calm ? 0 : -.38 + p * .75,
-      alpha: flare(p, .17, .55) * (this.calm ? .46 : .64),
+      alpha: flare(p, .17, .55) * (this.calm ? .38 : .52),
     }), 13, this.tint, true);
   }
 
@@ -101,7 +101,7 @@ class Score {
     if (this.calm) return;
     this.add("wave", delay, duration, p => ({
       ...at, w: 2.2 * radius * (collapse ? 1 - .86 * p ** 2 : .16 + .84 * swell(p)),
-      angle: p * (collapse ? -1.6 : 1.6), alpha: .74 * flare(p, .07, .68),
+      angle: p * (collapse ? -1.6 : 1.6), alpha: .52 * flare(p, .07, .68),
     }), 14, this.tint, true);
   }
 
@@ -174,7 +174,7 @@ class Score {
       this.add("ice", i % 2 ? 68 : 0, 685, p => ({
         ...offset(from, a + .26 * (1 - swell(p)), 38 + (i % 2 ? 147 : 185) * swell(p)),
         w: (i % 2 ? 19 : 39) * (.5 + .5 * swell(clamp(p * 4))),
-        angle: a + Math.PI / 2 + .35 * (1 - p), alpha: .84 * flare(p, .11, .4),
+        angle: a + Math.PI / 2 + .35 * (1 - p), alpha: .62 * flare(p, .11, .4),
       }), 16);
     }
     this.motes(from, 275, n - 5, 177);
@@ -197,7 +197,7 @@ class Score {
     if (this.calm) return;
     this.add("tendrils", 0, 865, p => ({
       ...at, w: 355 * (.39 + .61 * swell(clamp(p * 3))),
-      angle: -.82 * swell(p), alpha: .85 * flare(p, .21, .55),
+      angle: -.82 * swell(p), alpha: .58 * flare(p, .21, .55),
     }), 15);
     const count = 6 + this.rank;
     for (let i = 0; i < count; i++) {

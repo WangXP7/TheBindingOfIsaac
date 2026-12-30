@@ -1,6 +1,12 @@
 # 泪渊 · 更新记录
 
-**固定试玩地址**：[TEARFALL /nocturne/](https://wangxp7.github.io/TheBindingOfIsaac/nocturne/) · [2.0 源码](https://github.com/WangXP7/TheBindingOfIsaac/tree/feature/tearfall-2.0)
+**固定试玩地址**：[TEARFALL 泪渊](https://tearfall.yqbros.chatgpt.site) · [GitHub 2.0 源码](https://github.com/WangXP7/TheBindingOfIsaac/tree/feature/tearfall-2.0) · 旧版归档仍在 [/classic/](https://wangxp7.github.io/TheBindingOfIsaac/classic/)
+
+## 2.0 · 12　战斗可读性与预警语义（追加迭代 1/10）
+
+- 持续型法术环、冰晶、藤蔓和符印降低常驻透明度，命中闪光保持高亮；玩家、敌人与弹幕不再被大面积白噪声吞没。
+- 普通敌人护盾环加粗并增加双层破盾轮廓，血条增加描边与高光刻度；Boss 的冲撞、环弹、召唤预警采用不同颜色与尺寸语义。
+- 验证：规则测试 15 项、TypeScript 类型检查通过；本轮只改表现层和预警层，不改变伤害、碰撞、结算规则。
 
 ## 2.0 · 01　固定发布入口
 

@@ -690,14 +690,17 @@ class DungeonScene extends Phaser.Scene {
       const {x,y}=e.sprite;
       if(e.armor) {
         const r=e.radius+9;
-        ink.lineStyle(2,0x93fcff,.8).strokeCircle(x,y,r);
-        ink.fillStyle(0x8be6ff,.11).fillCircle(x,y,r);
+        ink.lineStyle(3,0x93fcff,.9).strokeCircle(x,y,r);
+        ink.lineStyle(1,0xe9ffff,.75).strokeCircle(x,y,r+3);
+        ink.fillStyle(0x8be6ff,.08).fillCircle(x,y,r);
       }
       if(e.isBoss||e.hp>=e.maxHp&&e.role!=="mark"&&e.role!=="pylon")continue;
       const w=e.role==="mark"||e.role==="pylon"?48:30;
       const top=y+e.radius+12;
-      ink.fillStyle(0x060b1a,.95).fillRoundedRect(x-w/2-2,top-2,w+4,8,3);
+      ink.fillStyle(0x060b1a,.98).fillRoundedRect(x-w/2-3,top-3,w+6,10,4);
+      ink.lineStyle(1,0xf8dfbd,.72).strokeRoundedRect(x-w/2-3,top-3,w+6,10,4);
       ink.fillStyle(e.role==="mark"||e.role==="pylon"?0xffd35f:0xfc7564,.96).fillRect(x-w/2,top,w*e.hp/e.maxHp,4);
+      ink.fillStyle(0xffffff,.7).fillRect(x-w/2,top+4,w*e.hp/e.maxHp,1);
     }
   }
 
@@ -1297,10 +1300,14 @@ class DungeonScene extends Phaser.Scene {
     enemy.aimX = aim.x;
     enemy.aimY = aim.y;
     enemy.warning?.destroy();
+    // Each boss action gets a distinct silhouette: wedge for charge, halo for
+    // ring, and a shroud with a bright core for summon. This communicates the
+    // response before the first projectile appears.
     enemy.warning = action === "charge"
       ? this.image(x, y, "charge-tip", 18, enemy.isBoss ? .83 : .65)
         .setOrigin(0, .5).setRotation(Math.atan2(aim.y, aim.x))
-      : this.image(x, y, action === "ring" ? "ring-tip" : "shroud", 18, 1.2);
+      : this.image(x, y, action === "ring" ? "ring-tip" : "shroud", 18, action === "ring" ? 1.42 : 1.1)
+        .setTint(action === "ring" ? 0x7fe7ff : 0xffd16b);
     if (enemy.isBoss) this.bridge.effect(action);
   }
 
