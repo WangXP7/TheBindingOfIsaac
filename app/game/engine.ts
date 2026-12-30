@@ -296,6 +296,7 @@ class DungeonScene extends Phaser.Scene {
   private nextShot = 0;
   private nextDoor = 0;
   private nextContact = 0;
+  private comboPulseUntil = 0;
   private lastPublish = 0;
   private toast: GameSnapshot["toast"] = null;
   private toastSequence = 0;
@@ -513,6 +514,13 @@ class DungeonScene extends Phaser.Scene {
       e.chill=(e.chill??0)+1;
       e.slowUntil=this.clock+840;
       if(e.chill%4===0)e.frozenUntil=Math.max(e.frozenUntil??0,this.clock+(e.isBoss?180:700));
+      if(e.chill%4===0 && this.config.deck.includes("chain")) {
+        this.comboPulseUntil=this.clock+420;
+        this.burst(x,y,0x89efff,10);
+        for(const other of [...this.hostiles.values()]) {
+          if(other!==e && Math.hypot(other.sprite.x-x,other.sprite.y-y)<138) this.damageEntity(other.id,amount*.42);
+        }
+      }
     }
     if(flare) {
       this.burst(x,y,0xff9433,12);
@@ -1131,6 +1139,9 @@ class DungeonScene extends Phaser.Scene {
         sprite.setTint(0x88edff).setVelocity(0,0);
         continue;
       } else if(enemy.frozenUntil){sprite.clearTint();enemy.frozenUntil=undefined;}
+      if (this.comboPulseUntil > time && enemy.chill && enemy.chill % 4 === 0) {
+        sprite.setTint(0xe9fbff);
+      }
       if(enemy.role==="runner") {
         const heading=normalized(CX-sprite.x,CY-sprite.y);
         const speed=42+(this.station?.tier??0)*2;
