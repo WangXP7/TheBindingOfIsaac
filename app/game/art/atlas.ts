@@ -53,9 +53,17 @@ export function illustrations(): Record<string, Illustration> {
 }
 
 export async function loadAtlas() {
+  // Keep the high-detail atlas on desktop GPUs, while avoiding a large
+  // decoded texture spike on memory-constrained mobile browsers. The game
+  // world is still rendered at the same logical size, only the backing atlas
+  // density changes when the browser explicitly reports <= 4 GiB.
+  const deviceMemory = typeof navigator !== "undefined"
+    ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    : undefined;
+  const runtimeDensity = deviceMemory !== undefined && deviceMemory <= 4 ? 1 : DENSITY;
   const entries = await Promise.all(Object.entries(illustrations()).map(async ([key, art]) => {
     const image = new Image();
-    image.src = dataImage(art, /^(terrain|province)-/.test(key) ? 1 : DENSITY);
+    image.src = dataImage(art, /^(terrain|province)-/.test(key) ? 1 : runtimeDensity);
     try {
       await image.decode();
     } catch {
@@ -67,6 +75,8 @@ export async function loadAtlas() {
     canvas.height = image.naturalHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("设备无法创建画布");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, 0, 0);
     return [key, canvas] as const;
   }));

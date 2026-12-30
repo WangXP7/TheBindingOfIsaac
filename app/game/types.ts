@@ -86,6 +86,7 @@ export interface GameSnapshot {
   station?: import("./campaign").Station;
   mission?: import("./encounter").EncounterSnapshot;
   magic: { cooldowns:number[]; maximum:number[]; ranks:number[]; casts:number; shield:boolean; ward?:boolean };
+  combat: { combo:number; maximum:number; remainingMs:number; empowered:boolean };
   phase: GamePhase;
   seed: string;
   floor: number;

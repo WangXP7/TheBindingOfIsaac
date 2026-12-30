@@ -100,6 +100,10 @@ export function Hud({ snapshot: s, onPause, onBook, onMute, muted, cast }: {
     <div className="counters">
       <span aria-label="击败"><Icon name="mask"/>{s.run.kills}</span>
       <span aria-label="用时"><Icon name="time"/>{formatTime(s.run.elapsedMs)}</span>
+      {s.combat.combo > 0 && <span className={`combo-meter${s.combat.empowered ? " empowered" : ""}`} aria-label={`连击 ${s.combat.combo}/${s.combat.maximum}`}>
+        <i style={{width:`${100*s.combat.combo/s.combat.maximum}%`}} />
+        <b>{s.combat.empowered ? "爆裂" : `连击 ${s.combat.combo}`}</b>
+      </span>}
     </div>
     <button className="inventory" type="button" aria-label={m?"旅途行囊":"查看遗物"} onClick={onBook}>
       <span><Icon name="book" />{m?"行囊 "+countBlessings(s.config.cargo):"遗物 "+s.inventory.length}</span>

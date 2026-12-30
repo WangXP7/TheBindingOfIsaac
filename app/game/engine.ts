@@ -310,6 +310,7 @@ class DungeonScene extends Phaser.Scene {
   private hitStreak = 0;
   private comboCount = 0;
   private comboUntil = 0;
+  private comboTriggered = false;
   private frameBudget = 1;
   private frameTimeEma = 16.7;
   private lastPublish = 0;
@@ -460,7 +461,10 @@ class DungeonScene extends Phaser.Scene {
     this.updateProjectiles();
     this.updatePickup(time);
     this.updateAppearance(time);
-    if (this.comboCount && time >= this.comboUntil) this.comboCount = 0;
+    if (this.comboCount && time >= this.comboUntil) {
+      this.comboCount = 0;
+      this.comboTriggered = false;
+    }
     this.checkDoors(time);
     this.checkHatch();
     if (this.toast && time >= this.toastEnd) {
@@ -569,10 +573,10 @@ class DungeonScene extends Phaser.Scene {
     }
     this.damageEntity(id,amount);
     this.hitStreak += 1;
-    this.comboCount = this.clock <= this.comboUntil ? this.comboCount + 1 : 1;
+    this.comboCount = Math.min(8, this.clock <= this.comboUntil ? this.comboCount + 1 : 1);
     this.comboUntil = this.clock + 1180;
-    if (this.comboCount >= 8) {
-      this.comboCount = 0;
+    if (this.comboCount >= 8 && !this.comboTriggered) {
+      this.comboTriggered = true;
       this.comboPulseUntil = this.clock + 720;
       this.bridge.effect("ring");
       this.burst(x, y, 0xffd36e, 16);
@@ -2348,8 +2352,9 @@ class DungeonScene extends Phaser.Scene {
     }
     return {
       config:this.config,station:this.station,mission:this.mission,
-      magic:{cooldowns:[...this.cooldowns],maximum:this.config.deck.map(id=>this.cooldown(id)),
+        magic:{cooldowns:[...this.cooldowns],maximum:this.config.deck.map(id=>this.cooldown(id)),
         ranks:[...this.ranks],casts:this.castCount,ward:this.ward,shield:this.clock<this.casting.shieldUntil},
+      combat:{combo:this.comboCount,maximum:8,remainingMs:Math.max(0,this.comboUntil-this.clock),empowered:this.comboTriggered},
       ready: this.phase !== "loading",
       phase: this.phase,
       seed: this.seed,

@@ -133,8 +133,14 @@ svg { display: block; overflow: visible; }
   position: absolute; width: var(--arena-w); height: var(--arena-h); top: var(--gap); left: var(--flank);
   outline: 1px solid #eac78296; box-shadow: 0 0 0 4px #121726, 0 0 0 5px #c3975066, 0 10px 42px 4px #01050fe0;
   background: #070e19;
+  /* Keep Phaser's canvas in its own compositing island. This prevents the
+     animated HUD and panorama layers from invalidating the whole scene. */
+  contain: layout paint size;
+  isolation: isolate;
 }
-.game-stage canvas { display: block; pointer-events: none; width: 100% !important; height: 100% !important; margin: 0 !important; }
+.game-stage::before { content:""; position:absolute; inset:1.1%; z-index:2; pointer-events:none; border:1px solid #f3d18a32; box-shadow:inset 0 0 42px #020713b8, inset 0 0 0 1px #071b2c; }
+.game-stage::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:radial-gradient(ellipse at 50% 48%,transparent 40%,#02071618 66%,#010510a6 100%),linear-gradient(180deg,#06132322,transparent 18%,transparent 82%,#02071246); mix-blend-mode:multiply; }
+.game-stage canvas { display: block; pointer-events: none; width: 100% !important; height: 100% !important; margin: 0 !important; filter:saturate(1.07) contrast(1.035); }
 .hud { pointer-events: none; text-shadow: 0 2px 4px #000; }
 .hud button { pointer-events: auto; }
 .hud > * { position: absolute; }
@@ -145,6 +151,8 @@ svg { display: block; overflow: visible; }
 .vitals, .navigation, .inventory, .counters {
   width: var(--flank); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 1em;
 }
+.vitals::before, .navigation::before { content:""; position:absolute; inset:2.2dvh 8% 2.2dvh; pointer-events:none; border:1px solid #c99d5d25; background:linear-gradient(160deg,#0b1a2b6e,#07111d2b 60%,transparent); box-shadow:inset 0 0 24px #01050e8c; opacity:.75; }
+.vitals > *, .navigation > * { position:relative; z-index:1; }
 .vitals, .navigation { top: calc(var(--gap) + 3.6dvh); }
 .vitals, .counters { left: 0; }
 .navigation, .inventory { right: 0; }
@@ -164,6 +172,11 @@ svg { display: block; overflow: visible; }
 .attributes .icon, .counters .icon, .inventory .icon { color: var(--gold); }
 .counters { font-family: Georgia,var(--ui); font-variant-numeric: tabular-nums; font-size: 1.17em; }
 .counters span { width: min(74%, 128px); }
+.counters .combo-meter { position:relative; width:min(84%,150px); height:1.55em; padding:.16em .45em; overflow:hidden; border:1px solid #e0b45f66; background:#091522b8; color:#ffd98c; font-size:.8em; letter-spacing:.04em; }
+.combo-meter i { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,#54d8d0aa,#f3bd5daa); transition:width .18s ease-out; }
+.combo-meter b { position:relative; z-index:1; font-weight:600; text-shadow:0 1px 3px #02060b; }
+.combo-meter.empowered { border-color:#ffd46b; color:#fff2bb; box-shadow:0 0 16px #f6b84c66; animation:combo-glow .65s ease-in-out infinite alternate; }
+@keyframes combo-glow { from { filter:brightness(1); } to { filter:brightness(1.28); } }
 .map { width: 84%; height: 15dvh; overflow: hidden; }
 .legend { width: 82%; flex-wrap: wrap; font-size: .84em; justify-content: center; gap: 1em; }
 .legend span { color: #ffd083; gap: .25em; }
@@ -475,6 +488,9 @@ svg { display: block; overflow: visible; }
   width:var(--token); aspect-ratio:1; position:relative; background:center/110% no-repeat; border-radius:50%;
   cursor:pointer; touch-action:manipulation; filter:drop-shadow(0 0 10px color-mix(in srgb,currentColor 24%,transparent));
 }
+.magic-belt button:not(:disabled) { animation: spell-ready 2.8s ease-in-out infinite; box-shadow:0 0 0 1px color-mix(in srgb,currentColor 48%,transparent), 0 0 18px color-mix(in srgb,currentColor 22%,transparent); }
+.magic-belt button:nth-child(2) { animation-delay:-.9s; }
+.magic-belt button:nth-child(3) { animation-delay:-1.8s; }
 .magic-belt button:disabled {cursor:default;}
 .magic-belt span {position:absolute; inset:4%; color:white; border-radius:50%; display:grid; place-items:center; text-shadow:0 1px 4px black; font:bold 1.15em Georgia,serif}
 .magic-belt b {position:absolute; bottom:-1.45em; left:50%; transform:translateX(-50%);font:500 .77em/1.45 var(--ui);white-space:nowrap; padding:0 .5em; border:1px solid #b8955877; background:#050c18; border-radius:4px;color:#ffe1a1}
@@ -482,6 +498,7 @@ svg { display: block; overflow: visible; }
 .vitals .attributes{gap:.8em}
 .vitals{gap:.73em}
 .hud .trinkets{width:min(75%,17.6dvh)}
+@keyframes spell-ready { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-2px) scale(1.025); } }
 @media(max-aspect-ratio:4/3) and (orientation:landscape) {
   .magic-belt {left:22%;width:auto;bottom:calc(var(--gap)*.42);--token:min(5vw,6dvh);}
   .notice {width:58%;left:23%;justify-content:flex-end;}

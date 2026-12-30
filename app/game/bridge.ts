@@ -10,6 +10,7 @@ export const initialSnapshot: GameSnapshot = {
   ready: false,
   config: standard,
   magic:{ cooldowns:[0,0,0], maximum:[9000,13000,4000], ranks:[1,1,1], casts:0, shield:false },
+  combat:{ combo:0, maximum:8, remainingMs:0, empowered:false },
   phase: "loading",
   seed: "",
   floor: 1,
