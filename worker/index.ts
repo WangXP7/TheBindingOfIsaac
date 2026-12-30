@@ -1,46 +1,39 @@
-/** Cloudflare Worker entry point for the vinext-starter template. */
-import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
-import handler from "vinext/server/app-router-entry";
+/**
+ * Stable public URL adapter.
+ * GitHub Actions publishes the production package to gh-pages/nocturne.
+ * This Worker keeps the ChatGPT Sites URL stable and proxies the current build.
+ */
+const UPSTREAM = "https://wangxp7.github.io/TheBindingOfIsaac/nocturne/";
 
-interface Env {
-  ASSETS: Fetcher;
-  DB: D1Database;
-  IMAGES: {
-    input(stream: ReadableStream): {
-      transform(options: Record<string, unknown>): {
-        output(options: { format: string; quality: number }): Promise<{ response(): Response }>;
-      };
-    };
-  };
+function upstreamRequest(request: Request): Request {
+  const incoming = new URL(request.url);
+  const path = incoming.pathname.replace(/^\/+/, "");
+  const target = new URL(path, UPSTREAM);
+  target.search = incoming.search;
+  return new Request(target, request);
 }
-
-interface ExecutionContext {
-  waitUntil(promise: Promise<unknown>): void;
-  passThroughOnException(): void;
-}
-
-// Image security config. SVG sources with .svg extension auto-skip the
-// optimization endpoint on the client side (served directly, no proxy).
-// To route SVGs through the optimizer (with security headers), set
-// dangerouslyAllowSVG: true in next.config.js and uncomment below:
-// const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/_vinext/image") {
-      const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
-      return handleImageOptimization(request, {
-        fetchAsset: (path) => env.ASSETS.fetch(new Request(new URL(path, request.url))),
-        transformImage: async (body, { width, format, quality }) => {
-          const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
-          return result.response();
-        },
-      }, allowedWidths);
+  async fetch(request: Request): Promise<Response> {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", { status: 405 });
     }
 
-    return handler.fetch(request, env, ctx);
+    try {
+      const response = await fetch(upstreamRequest(request), {
+        cf: { cacheEverything: false },
+      } as RequestInit & { cf: { cacheEverything: boolean } });
+      const headers = new Headers(response.headers);
+      headers.set("X-Game-Source", "github-pages-main");
+      headers.set("X-Game-Public-URL", "tearfall.yqbros.chatgpt.site");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    } catch {
+      return new Response("Game source temporarily unavailable", { status: 503 });
+    }
   },
 };
 

@@ -1,0 +1,69 @@
+name: Publish main game to fixed public URL
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-game-public-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out main source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: game
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.25.0 --activate
+
+      - name: Install dependencies
+        working-directory: game
+        run: pnpm install --frozen-lockfile
+
+      - name: Build offline production package
+        working-directory: game
+        run: pnpm run offline
+
+      - name: Check out Pages branch
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages
+
+      - name: Update the stable game path
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pages/nocturne
+          cp game/outputs/ascension/TEARFALL.html pages/nocturne/index.html
+          cat > pages/nocturne/release.json <<EOF
+          {"source":"${GITHUB_SHA}","branch":"main","updatedAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+          EOF
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nocturne/index.html nocturne/release.json
+          if git diff --cached --quiet; then
+            echo "No public game changes to commit."
+            exit 0
+          fi
+          git commit -m "Deploy main game ${GITHUB_SHA::8}"
+          git push origin HEAD:gh-pages
