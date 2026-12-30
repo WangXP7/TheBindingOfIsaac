@@ -2,6 +2,12 @@
 
 **固定试玩地址**：[TEARFALL 泪渊](https://tearfall.yqbros.chatgpt.site) · [GitHub 2.0 源码](https://github.com/WangXP7/TheBindingOfIsaac/tree/feature/tearfall-2.0) · 旧版归档仍在 [/classic/](https://wangxp7.github.io/TheBindingOfIsaac/classic/)
 
+## 2.0 · 24　破绽窗口与霜裂联动（追加迭代 13/10）
+
+- Boss 在冲撞、环弹、召唤前的蓄力阶段开放可读的破绽窗口；命中窗口内伤害提高并用金色冲击反馈，鼓励观察节奏而不是只堆攻击数值。
+- 冰冻每 4 层与裂脉/链式技能形成共振：裂脉套装的范围回响更宽，冰冻目标成为可利用的连锁节点。
+- 主角射击加入短促的前倾、放大和方向性姿态反馈，增强攻击手感与角色辨识度。
+
 ## 2.0 · 12　战斗可读性与预警语义（追加迭代 1/10）
 
 - 持续型法术环、冰晶、藤蔓和符印降低常驻透明度，命中闪光保持高亮；玩家、敌人与弹幕不再被大面积白噪声吞没。

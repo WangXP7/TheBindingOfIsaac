@@ -122,6 +122,7 @@ interface Enemy {
   radius: number;
   warning?: Image;
   action?: "charge" | "ring" | "summon";
+  vulnerableUntil?: number;
   echo?: { time: number; angle: number; count: number };
   secondWind?: boolean;
   frozenUntil?:number;
@@ -282,6 +283,7 @@ class DungeonScene extends Phaser.Scene {
   private shafts:Image[]=[];
   private aura!:Image;
   private heroOutline?:Image;
+  private heroAttackUntil = 0;
   private readonly backdrops = ["tidehall","amethyst","crucible","verdant"];
   private pickup: Pickup | null = null;
   private hatchPresent = false;
@@ -525,11 +527,11 @@ class DungeonScene extends Phaser.Scene {
       e.chill=(e.chill??0)+1;
       e.slowUntil=this.clock+840;
       if(e.chill%4===0)e.frozenUntil=Math.max(e.frozenUntil??0,this.clock+(e.isBoss?180:700));
-      if(e.chill%4===0 && this.config.deck.includes("chain")) {
+      if(e.chill%4===0 && (this.config.deck.includes("chain") || this.config.deck.includes("rift"))) {
         this.comboPulseUntil=this.clock+420;
-        this.burst(x,y,0x89efff,10);
+        this.burst(x,y,this.config.deck.includes("rift")?0xffa7e9:0x89efff,10);
         for(const other of [...this.hostiles.values()]) {
-          if(other!==e && Math.hypot(other.sprite.x-x,other.sprite.y-y)<138) this.damageEntity(other.id,amount*.42);
+          if(other!==e && Math.hypot(other.sprite.x-x,other.sprite.y-y)<138) this.damageEntity(other.id,amount*(this.config.deck.includes("rift")?.5:.42));
         }
       }
     }
@@ -1024,6 +1026,10 @@ class DungeonScene extends Phaser.Scene {
     const enemy = this.hostiles.get(id);
     if (!enemy || !enemy.alive || amount <= 0) return;
     let damage = Number.isFinite(amount) ? amount : enemy.hp+(enemy.armor??0);
+    if (enemy.isBoss && this.clock <= (enemy.vulnerableUntil ?? 0)) {
+      damage *= 1.45;
+      this.burst(enemy.sprite.x, enemy.sprite.y, 0xfff0a6, 4);
+    }
     if(enemy.armor){
       const blocked=Math.min(damage,enemy.armor);
       enemy.armor-=blocked;
@@ -1329,6 +1335,7 @@ class DungeonScene extends Phaser.Scene {
       boss.state = "windup";
       boss.sprite.setVelocity(0, 0);
       boss.actionEnd = time + (action === "charge" ? 690 : 560) - (boss.secondWind ? 65 : 0);
+      boss.vulnerableUntil = boss.actionEnd;
       this.telegraph(boss, action, aim);
     }
   }
@@ -1598,10 +1605,12 @@ class DungeonScene extends Phaser.Scene {
     const away = input.shootY < -.25 || (!input.shootX && !input.shootY && input.moveY < -.25);
     const movingFrame = walking && !this.bridge.reducedMotion ? Math.floor(time / 94) % 4 : 0;
     this.player.setTexture((away ? "away-" : "hero-") + this.config.hero + "-" + movingFrame);
+    const attackPose = time < this.heroAttackUntil && !this.bridge.reducedMotion;
+    this.player.setScale(SCALE * (1.12 + (attackPose ? .06 : 0)));
     this.heroOutline?.setVisible(this.player.active).setPosition(this.player.x, this.player.y + 2)
-      .setScale(SCALE * (1.18 + (walking ? .025 : 0)))
+      .setScale(SCALE * (1.18 + (walking ? .025 : 0) + (attackPose ? .04 : 0)))
       .setTint(color(heroes[this.config.hero].color)).setAlpha(.22 + (walking ? .08 : 0));
-    this.player.rotation = walking && !this.bridge.reducedMotion ? Math.sin(time * .021) * .052 : 0;
+    this.player.rotation = attackPose ? (this.inputState.shootX < 0 ? -.11 : .11) : walking && !this.bridge.reducedMotion ? Math.sin(time * .021) * .052 : 0;
     this.player.alpha = this.invulnerable || time < this.invulnerableUntil
       ? this.bridge.reducedMotion ? .7 : .72 + Math.sin(time * .024) * .2 : 1;
     if (
@@ -1622,6 +1631,7 @@ class DungeonScene extends Phaser.Scene {
     const flare=!!(this.config.hero==="ember"&&this.volley%4===0||this.config.cargo?.bag.cinder&&this.volley%3===0);
     this.run.shotsFired += count;
     this.bridge.effect("shot");
+    this.heroAttackUntil = this.clock + 105;
     for (let index = 0; index < count; index += 1) {
       const angle =
         base +
