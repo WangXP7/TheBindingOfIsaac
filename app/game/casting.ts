@@ -381,6 +381,40 @@ export class Casting {
         });
         break;
       }
+      case "rift": {
+        const end = rayEnd(from, direction);
+        targets.push(end);
+        const mark = this.image("rift", 54, 14, .78).setPosition(end.x, end.y);
+        const hit = new Set<string>();
+        this.span(now, 1450, [mark], (frame, age) => {
+          const scale = .55 + .45 * clamp(age / 330, 0, 1);
+          mark.setScale(scale, scale);
+          if (age < 620) return;
+          const radius = 54 + tier * 8;
+          for (const e of frame.enemies) {
+            if (!live(e) || hit.has(e.id) || distance(end, e.sprite) > radius + e.radius) continue;
+            hit.add(e.id);
+            damage(frame, e, 22);
+            if (e.isBoss) frame.freeze(e.id, 320);
+          }
+        });
+        break;
+      }
+      case "hourglass": {
+        const sigil = this.image("hourglass", 64, 17, .86).setPosition(from.x, from.y - 54);
+        this.span(now, 1800, [sigil], (frame, age) => {
+          sigil.setPosition(frame.player.x, frame.player.y - 54).setRotation(age * .0012);
+          for (const bullet of frame.bullets) {
+            if (!bullet.active) continue;
+            bullet.setVelocity((bullet.body?.velocity.x ?? 0) * .38, (bullet.body?.velocity.y ?? 0) * .38);
+          }
+          for (const e of frame.enemies) {
+            if (!live(e) || e.isBoss) continue;
+            e.sprite.setVelocity((e.sprite.body?.velocity.x ?? 0) * .45, (e.sprite.body?.velocity.y ?? 0) * .45);
+          }
+        });
+        break;
+      }
       default: return false;
     }
 

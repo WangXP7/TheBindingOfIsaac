@@ -5,6 +5,7 @@ export const spellColors = {
   meteor: "#ff8036", frost: "#65eaff", chain: "#b895ff", vine: "#6bf88b",
   blade: "#ffe38b", nova: "#fff2a0", void: "#bf67ff", phoenix: "#ff6155",
   aegis: "#83ffe3", prism: "#7fd5ff", ghost: "#8aabff", comet: "#7dfffe",
+  rift: "#ff6fd8", hourglass: "#f5d58b",
 } as const;
 export type SpellId = keyof typeof spellColors;
 
@@ -12,6 +13,7 @@ const shadows: Record<SpellId, string> = {
   meteor: "#a40d34", frost: "#2157b4", chain: "#6024df", vine: "#0a7156",
   blade: "#b65020", nova: "#ed793d", void: "#570898", phoenix: "#be143c",
   aegis: "#17537d", prism: "#733dbb", ghost: "#562ac1", comet: "#2058b0",
+  rift: "#79155c", hourglass: "#7c5124",
 };
 
 const pearl = "#fffde4";
@@ -114,6 +116,16 @@ const moon = `
   ${svgPath("M7-19 -1 12 20-13 30-35Z", "url(#tint)")}
   ${gleam(12,-14,1.92)}${gleam(8,-12,.81,"#fff")}${gleam(-32,-14,.64)}`;
 
+const rift = `
+  ${svgPath("M-42 17Q-21-6-10-7L-4-34 5-6 28-18 18 4 43 17 12 13 4 39 -4 13Z", "url(#tint)", ink, 2)}
+  ${svgPath("M-29 13L-7 6-1-19 4 5 27 0 10 12 5 29 0 12Z", "#ffb1e5")}
+  ${gleam(-18,8,.8)}${gleam(21,-5,.55)}`;
+
+const hourglass = `
+  ${svgPath("M-24-40H24V-31Q13-19 7-9Q13 1 24 13V40H-24V13Q-13 1-7-9-13-19-24-31Z", "url(#metal)", ink, 2)}
+  ${svgPath("M-15-28H15Q8-18 0-11-8-18-15-28ZM-15 28H15Q8 18 0 11-8 18-15 28Z", "url(#tint)", "#fff4bf", 1.2)}
+  ${svgPath("M-8-4H8L0 8Z", "#fff0a1")}${gleam(0,-17,.58)}`;
+
 const art: Record<SpellId, string> = {
   meteor,
   frost: orbit(6,snowShard) + svgPath("M0-14 12-7 12 7 0 14 -12 7 -12-7Z","#178edf", "#fff", 2) + gem(0,0,.88),
@@ -140,6 +152,8 @@ const art: Record<SpellId, string> = {
     ${gleam(-10,1,.73)}${gleam(0,-30,.97)}${gleam(15,26,.64)}`,
   ghost: glyph(-16,-9,.75,-18,apparition)+glyph(15,-9,.75,18,apparition)+glyph(0,10,.88,0,apparition),
   comet: moon,
+  rift,
+  hourglass,
 };
 
 /** The emblems use no text or font: labels remain accessible in the actual UI. */
@@ -282,6 +296,8 @@ export function spellTextures(): Record<string, Illustration> {
     "vfx-vine": icon(82,88, inks("vine") + twig),
     "vfx-bird": icon(164,160, inks("phoenix") + glyph(0,0,1.9,0,phoenix)),
     "vfx-moon": icon(86,86, inks("comet") + moon),
+    "vfx-rift": icon(112,112, inks("rift") + rift),
+    "vfx-hourglass": icon(112,112, inks("hourglass") + hourglass),
   };
   for (const id of Object.keys(spellColors) as SpellId[]) result["sigil-" + id] = spellIcon(id);
   return result;

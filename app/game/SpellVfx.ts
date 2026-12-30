@@ -386,6 +386,25 @@ class Score {
     this.motes(end, 95, 5 + this.rank, 88);
   }
 
+  private rift(from: Point, end: Point) {
+    this.lance(from, end, "trail", 52 + this.rank * 8, 0, 560);
+    this.seal(end, 58, 590, 840);
+    if (!this.calm) {
+      this.wave(end, 76, 620, 430, true);
+      this.flash(end, 104, 645);
+    }
+  }
+
+  private hourglass(from: Point) {
+    this.seal(from, 92, 0, 1780);
+    if (this.calm) return;
+    this.add("hourglass", 0, 1780, p => ({
+      x: from.x, y: from.y - 54, w: 58 + 7 * Math.sin(p * Math.PI),
+      angle: p * 4.8, alpha: .86 * flare(p, .12, .25),
+    }), 17, undefined, true);
+    this.motes(from, 105, 8, 80, true);
+  }
+
   compose(from: Point, points: Point[]) {
     const primary = points[0] ?? from;
     switch (this.id) {
@@ -401,6 +420,8 @@ class Score {
       case "prism": this.rays(from, points); break;
       case "ghost": this.phantoms(from, points); break;
       case "comet": this.leap(from, primary); break;
+      case "rift": this.rift(from, primary); break;
+      case "hourglass": this.hourglass(from); break;
     }
   }
 }

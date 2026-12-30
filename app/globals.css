@@ -490,7 +490,7 @@ svg { display: block; overflow: visible; }
   .magic-belt b{display:none}
 }
 @media(orientation:portrait) {
-  .magic-belt {left:50%; width:auto;bottom:max(4.8dvh,var(--bottom)); transform:translateX(-50%);flex-direction:column;gap:0;--token:min(11vw,6.4dvh,60px)}
+  .magic-belt {left:auto; right:max(4vw,var(--right)); width:auto; top:calc(var(--gap) + var(--arena-h) - 27dvh); bottom:auto; transform:none; flex-direction:column; gap:.2em; --token:min(11vw,6.4dvh,60px)}
   .magic-belt button {width:var(--token)}
 }
 @media(orientation:portrait) and (min-aspect-ratio:2/3) {

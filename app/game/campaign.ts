@@ -23,6 +23,8 @@ export const spells = {
   prism: ["折光三棱", "放射三道分光射线，对路径上的敌人造成伤害。", 7],
   ghost: ["月下双影", "召出两个镜像，持续跟随并自动攻击。", 15],
   comet: ["逐月闪", "沿移动方向突进，斩击穿过的目标并短暂无敌。", 4],
+  rift: ["裂脉爆发", "先埋下裂脉，再用第二次命中折射爆发；冰冻目标会扩大裂口。", 10],
+  hourglass: ["时砂停钟", "敌人和敌弹减速 1.8 秒，玩家保持正常移动。", 12],
 } as const satisfies Record<SpellId, readonly [string, string, number]>;
 export const spellIds = Object.keys(spells) as SpellId[];
 export type Loadout = [SpellId, SpellId, SpellId];

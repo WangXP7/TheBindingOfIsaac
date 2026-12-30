@@ -5,7 +5,7 @@ import { FoeDirector, type FoeContext } from "./foes";
 import { Weather } from "./weather";
 import { Encounter, rocksFor, type Role, type EncounterSnapshot } from "./encounter";
 import { ObjectiveVfx } from "./ObjectiveVfx";
-import { standard, spells, stationAt, TOTAL, regions, type Station, type Rule, type Expedition } from "./campaign";
+import { standard, spells, stationAt, TOTAL, regions, heroes, type Station, type Rule, type Expedition } from "./campaign";
 import type { SpellId } from "./art/spells";
 import { BASE_STATS, bonuses } from "./profile";
 import { extendedStats } from "./voyage";
@@ -281,6 +281,7 @@ class DungeonScene extends Phaser.Scene {
   private plate?: Image;
   private shafts:Image[]=[];
   private aura!:Image;
+  private heroOutline?:Image;
   private readonly backdrops = ["tidehall","amethyst","crucible","verdant"];
   private pickup: Pickup | null = null;
   private hatchPresent = false;
@@ -339,6 +340,7 @@ class DungeonScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT);
     this.shadow = this.image(CX, CY, "shadow", 16).setVisible(false);
     this.aura=this.image(CX,CY,"halo",14).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.heroOutline=this.image(CX,CY,"halo",29).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
     this.candle = this.image(CX, CY, "candle", 17).setVisible(false);
     this.solids = this.physics.add.staticGroup();
     this.enemies = this.physics.add.group();
@@ -619,6 +621,7 @@ class DungeonScene extends Phaser.Scene {
       .setAlpha(1)
       .clearTint();
     this.player.setTexture("hero-"+this.config.hero+"-0");
+    this.player.setScale(SCALE * 1.12);
     this.refreshAppearance();
     this.phase = "transitioning";
     this.emit("run-started");
@@ -1595,6 +1598,9 @@ class DungeonScene extends Phaser.Scene {
     const away = input.shootY < -.25 || (!input.shootX && !input.shootY && input.moveY < -.25);
     const movingFrame = walking && !this.bridge.reducedMotion ? Math.floor(time / 94) % 4 : 0;
     this.player.setTexture((away ? "away-" : "hero-") + this.config.hero + "-" + movingFrame);
+    this.heroOutline?.setVisible(this.player.active).setPosition(this.player.x, this.player.y + 2)
+      .setScale(SCALE * (1.18 + (walking ? .025 : 0)))
+      .setTint(color(heroes[this.config.hero].color)).setAlpha(.22 + (walking ? .08 : 0));
     this.player.rotation = walking && !this.bridge.reducedMotion ? Math.sin(time * .021) * .052 : 0;
     this.player.alpha = this.invulnerable || time < this.invulnerableUntil
       ? this.bridge.reducedMotion ? .7 : .72 + Math.sin(time * .024) * .2 : 1;

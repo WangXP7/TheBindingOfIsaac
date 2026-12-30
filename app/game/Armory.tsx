@@ -131,7 +131,7 @@ export function Armory({ initial, close, depart }: {
   const [hero, choose] = useState(initial.hero);
   const [deck, setDeck] = useState<Loadout>(() =>
     initial.deck.length === 3 && new Set(initial.deck).size === 3 && initial.deck.every(id => spellIds.includes(id))
-      ? [...initial.deck] : [...heroes[initial.hero].spells]);
+      ? [...initial.deck] : [heroes[initial.hero].spells[0]!, heroes[initial.hero].spells[1]!, heroes[initial.hero].spells[2]!]);
   const [level, setLevel] = useState(initial.level);
   const [aim, setAim] = useState(Boolean(initial.autoAim));
   const [slot, open] = useState<number | null>(null);
@@ -142,7 +142,7 @@ export function Armory({ initial, close, depart }: {
   function change(id: HeroId) {
     if (hero === id) return;
     choose(id);
-    setDeck([...heroes[id].spells]);
+    setDeck([heroes[id].spells[0]!, heroes[id].spells[1]!, heroes[id].spells[2]!]);
   }
   const updateDeck = (next: Loadout) => {
     setDeck(next);
