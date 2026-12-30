@@ -57,9 +57,11 @@ type CommandHandler = (command: GameCommand) => void | Promise<void>;
 
 export class GameBridge {
   reducedMotion = false;
+  combatClarity = true;
   effect: (effect: Effect) => void = () => {};
-  configure(reducedMotion: boolean, effect = this.effect) {
+  configure(reducedMotion: boolean, effect = this.effect, combatClarity = true) {
     this.reducedMotion = reducedMotion;
+    this.combatClarity = combatClarity;
     this.effect = effect;
   }
 

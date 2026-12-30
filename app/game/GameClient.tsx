@@ -29,6 +29,9 @@ function preferences() {
     }
     if (typeof saved.muted === "boolean") fallback.muted = saved.muted;
     if (typeof saved.calm === "boolean") fallback.calm = saved.calm;
+    if (typeof (saved as Preferences & { clarity?: boolean }).clarity === "boolean") {
+      (fallback as Preferences & { clarity?: boolean }).clarity = (saved as Preferences & { clarity?: boolean }).clarity;
+    }
   } catch { /* Storage may be unavailable in private or local-file sessions. */ }
   return fallback;
 }
@@ -67,7 +70,7 @@ export default function GameClient() {
     } catch { /* No persistent records in restricted storage. */ }
     audio.current = sound;
     sound.configure(saved);
-    bridge.configure(saved.calm, effect => sound.effect(effect));
+    bridge.configure(saved.calm, effect => sound.effect(effect), saved.clarity !== false);
     queueMicrotask(() => {
       if (cancelled) return;
       setPrefs(saved);
@@ -149,7 +152,7 @@ export default function GameClient() {
   const change = (patch: Partial<Preferences>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);
-    bridge.configure(next.calm);
+    bridge.configure(next.calm, undefined, next.clarity !== false);
     audio.current?.configure(next);
     if (!next.muted) audio.current?.unlock();
     try { localStorage.setItem(preferenceKey, JSON.stringify(next)); } catch { /* Optional. */ }

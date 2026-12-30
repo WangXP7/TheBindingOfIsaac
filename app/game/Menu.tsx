@@ -125,6 +125,7 @@ export function Settings({ preferences: p, change, close, full, toggleFull, canF
         </label>)}
       <label>全部静音<input type="checkbox" checked={p.muted} onChange={e => change({ muted: e.target.checked })}/></label>
       <label>减少动态效果<input type="checkbox" checked={p.calm} onChange={e => change({ calm: e.target.checked })}/></label>
+      <label>战斗清晰模式<input type="checkbox" checked={p.clarity !== false} onChange={e => change({ clarity: e.target.checked })}/></label>
       {canFull && <label>全屏显示<input type="checkbox" checked={full} onChange={toggleFull}/></label>}
     </div>
     <p className="tracklist">原创配乐　《沉月》 · 《逐猎之钟》</p>

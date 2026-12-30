@@ -74,8 +74,8 @@ export class Casting {
   private protectedUntil = 0;
   get shieldUntil() { return this.protectedUntil; }
 
-  constructor(private readonly scene: Phaser.Scene, private readonly calm: () => boolean) {
-    this.vfx = new SpellVfx(scene, calm);
+  constructor(private readonly scene: Phaser.Scene, private readonly calm: () => boolean, clarity: () => boolean = () => true) {
+    this.vfx = new SpellVfx(scene, calm, clarity);
   }
 
   clear() {

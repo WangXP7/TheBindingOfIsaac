@@ -324,7 +324,7 @@ class DungeonScene extends Phaser.Scene {
     this.atlas.clear();
     this.weather = new Weather(this,()=>this.bridge.reducedMotion);
     this.objectives = new ObjectiveVfx(this,()=>this.bridge.reducedMotion);
-    this.casting = new Casting(this,()=>this.bridge.reducedMotion);
+    this.casting = new Casting(this,()=>this.bridge.reducedMotion,()=>this.bridge.combatClarity);
     this.director = new FoeDirector(this,()=>this.bridge.reducedMotion);
     for (const key of this.backdrops) {
       void loadPlate(key).then(image=>{

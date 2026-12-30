@@ -409,13 +409,19 @@ class Score {
 export class SpellVfx {
   private readonly playing = new Set<Score>();
 
-  constructor(private readonly scene: Phaser.Scene, private readonly calm: () => boolean) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly calm: () => boolean, private readonly clarity: () => boolean = () => true) {}
 
   cast(id: SpellId, from: Point, targets: Point[], power = 1) {
     const reduced = this.calm();
     const rank = Math.min(4, Math.max(1, Math.round(power) || 1));
     const score = new Score(this.scene, id, rank, reduced);
     score.compose(copy(from), targets.slice(0, 8).map(copy));
+    if (this.clarity()) {
+      for (const layer of score.layers) {
+        const original = layer.paint;
+        layer.paint = p => ({ ...original(p), alpha: Math.min(original(p).alpha, .72) });
+      }
+    }
     const limit = reduced ? 18 : 80;
     let count = score.layers.length;
     for (const other of this.playing) count += other.layers.length;

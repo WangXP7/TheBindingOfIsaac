@@ -6,9 +6,10 @@ export interface Preferences {
   effects: number;
   muted: boolean;
   calm: boolean;
+  clarity?: boolean;
 }
 
-export const defaults: Preferences = { music: 70, effects: 62, muted: false, calm: false };
+export const defaults: Preferences = { music: 70, effects: 62, muted: false, calm: false, clarity: true };
 export type Effect = "shot" | "hit" | "break" | "hurt" | "unlock" | "relic" | "charge" | "ring" | "summon" | "fall" | "win" | "select" | "step";
 type Track = "pilgrimage" | "bell" | "wildwood" | "foundry";
 
