@@ -297,6 +297,7 @@ class DungeonScene extends Phaser.Scene {
   private nextDoor = 0;
   private nextContact = 0;
   private comboPulseUntil = 0;
+  private hitStreak = 0;
   private lastPublish = 0;
   private toast: GameSnapshot["toast"] = null;
   private toastSequence = 0;
@@ -485,6 +486,13 @@ class DungeonScene extends Phaser.Scene {
       this.castCount--;
       return;
     }
+    if (this.inventory.some(i=>i.id==="echo-lens") && this.combatRandom.next()<.22) {
+      const target=[...this.hostiles.values()].find(e=>e.alive);
+      if(target) {
+        this.burst(target.sprite.x,target.sprite.y,0xcdb5ff,8);
+        this.damageEntity(target.id,this.stats.damage*.38);
+      }
+    }
     this.publish(true);
   }
 
@@ -538,6 +546,13 @@ class DungeonScene extends Phaser.Scene {
       }
     }
     this.damageEntity(id,amount);
+    this.hitStreak += 1;
+    if (this.inventory.some(i=>i.id==="ember-seed") && this.hitStreak % 4 === 0) {
+      this.burst(x,y,0xffb34c,12);
+      for (const other of [...this.hostiles.values()]) {
+        if (Math.hypot(other.sprite.x-x,other.sprite.y-y)<96) this.damageEntity(other.id,amount*.33);
+      }
+    }
   }
 
   private command(command: GameCommand): void {

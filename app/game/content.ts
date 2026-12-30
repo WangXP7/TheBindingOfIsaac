@@ -21,6 +21,8 @@ export const ITEMS: readonly Item[] = [
   { id: "mourning-rag", name: "星雾披巾", detail: "生命 +1　射速 +0.65", color: "#dbadff", lore: "散落的星星缝在披巾的内侧。" },
   { id: "twin-moon", name: "双月石", detail: "弹道 +1　单发攻击 ×0.8", color: "#a2d0ff", lore: "一轮月在天上，另一轮在水里。" },
   { id: "north-star", name: "指北星", detail: "射程 +95　弹速 +85", color: "#ffe7ad", lore: "无论走多远，它总能找到回家的路。" },
+  { id: "echo-lens", name: "回声棱镜", detail: "技能命中后 22% 概率回响一次（伤害 ×0.38）", color: "#bca8ff", lore: "它记得每一道曾经穿过它的光。" },
+  { id: "ember-seed", name: "余烬种", detail: "每 4 次命中生成一枚灼热种子，靠近敌人后爆裂", color: "#ff9d54", lore: "火焰也会在灰烬里学习如何发芽。" },
 ];
 
 declare global {
