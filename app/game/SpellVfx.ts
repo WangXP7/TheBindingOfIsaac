@@ -418,6 +418,7 @@ export class SpellVfx {
     score.compose(copy(from), targets.slice(0, 8).map(copy));
     if (this.clarity()) {
       for (const layer of score.layers) {
+        if (layer.sprite.depth > 17) continue;
         const original = layer.paint;
         layer.paint = p => ({ ...original(p), alpha: Math.min(original(p).alpha, .72) });
       }
