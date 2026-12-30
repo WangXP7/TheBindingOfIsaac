@@ -1361,10 +1361,20 @@ class DungeonScene extends Phaser.Scene {
       boss.state = "cooldown";
       boss.nextAction = this.clock + 1150;
       sprite.setVelocity(0, 0);
-      const count = 8 + this.floorNumber * 2;
+      const bossId = this.station?.boss ?? (this.floorNumber - 1);
+      const count = bossId === 1 ? 12 + this.floorNumber * 2 : bossId === 3 ? 6 + this.floorNumber * 3 : 8 + this.floorNumber * 2;
       const offset =
         (hashString(`${boss.id}:${boss.bossCycle}`) % 628) / 100;
       this.fireRing(boss, count, offset, 170 + this.floorNumber * 13);
+      if (bossId === 2) {
+        // Wyrm: the ring is followed by two slow cross-lanes, creating a
+        // readable safe wedge instead of another radial wall of bullets.
+        this.fireRing(boss, 4, offset + Math.PI / 4, 108);
+      }
+      if (bossId === 3) {
+        // Seraph: a second, faster halo is deliberately offset by half a gap.
+        this.fireRing(boss, count, offset + Math.PI / count, 235);
+      }
       if (this.floorNumber === 2 || (this.floorNumber === 3 && boss.secondWind)) {
         boss.echo = { time: this.clock + 480, angle: offset + Math.PI / count, count };
       }
@@ -1378,7 +1388,7 @@ class DungeonScene extends Phaser.Scene {
       ).length;
       const count = Math.max(
         0,
-        Math.min(2 + (this.floorNumber === 3 ? 1 : 0), 6 - existing),
+        Math.min(2 + (this.floorNumber === 3 ? 1 : 0) + ((this.station?.boss ?? 0) === 2 ? 1 : 0), 6 - existing),
       );
       for (let index = 0; index < count; index += 1) {
         const angle = (index / Math.max(1, count)) * Math.PI * 2;
@@ -1390,6 +1400,14 @@ class DungeonScene extends Phaser.Scene {
         this.spawnEnemy("summon", x, y);
       }
       sprite.setTint(0xf0a6ff);
+      if ((this.station?.boss ?? 0) === 1) {
+        // Serpent summons arrive from the arena edge, forcing a reposition
+        // rather than dropping directly on the boss' feet.
+        for (const minion of [...this.hostiles.values()].filter(e=>e.kind === "summon")) {
+          minion.sprite.setVelocity(normalized(CX-minion.sprite.x,CY-minion.sprite.y).x*120,
+            normalized(CX-minion.sprite.x,CY-minion.sprite.y).y*120);
+        }
+      }
       this.time.delayedCall(110, () => {
         if (boss.alive && sprite.active) sprite.clearTint();
       });
